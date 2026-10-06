@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>계획 비교 — FIRE DAY</title>
+  <link rel="stylesheet" href="../common/base.css">
+  <link rel="stylesheet" href="compare.css">
+  <script src="../common/data.js" defer></script>
+  <script src="../common/calc.js" defer></script>
+  <script src="../common/store.js" defer></script>
+  <script src="../common/layout.js" defer></script>
+  <script src="compare.js" defer></script>
+</head>
+<!-- 계획 비교 페이지 — 담당: 이승훈. 할 일은 TODO.md -->
+<body data-page="compare">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">STEP 4 · 계획 비교</p>
+        <h1>저장한 계획을 나란히 비교해요</h1>
+        <p>결과 화면에서 저장한 계획 중 두 개를 골라, 생활비와 은퇴 결과가 어떻게 다른지 확인해 보세요.</p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <!-- TODO: 저장한 계획 목록(체크박스·삭제·불러오기)을 여기에 만듭니다. 계획이 없으면 빈 상태 안내. -->
+        <div id="plan-list"></div>
+
+        <!-- TODO: 두 계획을 고르면 비교표를 여기에 만듭니다. -->
+        <div id="compare-table" aria-live="polite"></div>
+
+        <div class="page-actions">
+          <a class="button button-outline" href="../result/index.html">← 결과로 돌아가기</a>
+          <a class="button button-dark" href="../activities/index.html">새 계획 만들기</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

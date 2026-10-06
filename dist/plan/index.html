@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 정보 입력 — FIRE DAY</title>
+  <link rel="stylesheet" href="../common/base.css">
+  <link rel="stylesheet" href="plan.css">
+  <script src="../common/data.js" defer></script>
+  <script src="../common/calc.js" defer></script>
+  <script src="../common/store.js" defer></script>
+  <script src="../common/layout.js" defer></script>
+  <script src="plan.js" defer></script>
+</head>
+<!-- 내 정보 입력 페이지 — 담당: 이상민. 할 일은 TODO.md -->
+<body data-page="plan">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">STEP 2 · 내 정보 입력</p>
+        <h1>지금의 나를 알려주세요</h1>
+        <p>현재 자산과 저축할 수 있는 금액을 입력하면, 원하는 생활을 언제부터 할 수 있는지 계산해요.</p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container plan-layout">
+        <!-- TODO: 지금 계획의 생활비를 여기에 표시합니다. -->
+        <aside id="budget-summary" class="card">생활비를 불러오는 중…</aside>
+
+        <form id="finance-form" class="card" novalidate>
+          <!-- 입력칸 예시 1개. 아래 TODO처럼 나머지 5개도 같은 모양으로 만드세요. -->
+          <div class="field">
+            <label for="age">현재 나이</label>
+            <div class="input-with-unit">
+              <input class="input" id="age" name="age" type="number" inputmode="numeric" min="15" max="80" placeholder="예: 30">
+              <span>세</span>
+            </div>
+            <p class="error-text" id="age-error" hidden></p>
+          </div>
+
+          <!-- TODO: assets(현재 자산, 만원), monthlySaving(월 저축액, 만원), retireAge(희망 은퇴 나이, 세),
+                     endAge(계획 종료 나이, 세), returnRate(예상 연 수익률, %) 입력칸을 위와 같은 모양으로 추가 -->
+
+          <div class="page-actions">
+            <a class="button button-outline" href="../activities/index.html">← 활동 다시 고르기</a>
+            <button type="submit" class="button button-dark">결과 보기 →</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

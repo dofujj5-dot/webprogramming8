@@ -1,0 +1,59 @@
+'use strict';
+
+/*
+ * FIRE DAY 공통 예시 데이터 — 담당: 이도훈(팀장). 팀원은 수정하지 마세요.
+ *
+ * 모든 금액 단위는 '만원'입니다. 실제 생활비 조사 자료가 아닌 체험용 예시입니다.
+ * 사용법: 다른 JS 파일에서 FireData.lifestyles, FireData.activities 처럼 읽기만 합니다.
+ */
+window.FireData = Object.freeze({
+  // 홈에서 고르는 생활 유형. essential·hobby는 월, travel은 연 금액.
+  lifestyles: {
+    slow: { name: '느긋한 일상', essential: 160, hobby: 20, travel: 240 },
+    explore: { name: '새로운 곳으로', essential: 160, hobby: 15, travel: 600 },
+    create: { name: '좋아하는 일에 몰입', essential: 160, hobby: 50, travel: 120 }
+  },
+
+  // 활동 분류. 활동 고르기 페이지의 필터·묶음 표시에 사용합니다.
+  categories: ['일상', '운동', '배움', '창작', '여행'],
+
+  // 활동 목록.
+  // costType: 'monthly'면 cost가 한 달 비용, 'yearly'면 1년 비용입니다.
+  activities: [
+    { id: 'walk', name: '아침 산책', category: '일상', icon: '🚶', costType: 'monthly', cost: 0, description: '동네 공원을 걷는 하루의 시작' },
+    { id: 'cafe', name: '동네 카페', category: '일상', icon: '☕', costType: 'monthly', cost: 8, description: '단골 카페에서 보내는 오후' },
+    { id: 'garden', name: '텃밭 가꾸기', category: '일상', icon: '🌱', costType: 'monthly', cost: 5, description: '주말농장에서 채소 기르기' },
+    { id: 'volunteer', name: '봉사활동', category: '일상', icon: '🤝', costType: 'monthly', cost: 2, description: '지역 단체에서 나누는 시간' },
+    { id: 'fitness', name: '헬스·필라테스', category: '운동', icon: '🏋️', costType: 'monthly', cost: 15, description: '주 3회 꾸준한 운동' },
+    { id: 'hiking', name: '등산', category: '운동', icon: '⛰️', costType: 'monthly', cost: 6, description: '한 달에 두 번 가까운 산으로' },
+    { id: 'golf', name: '골프', category: '운동', icon: '⛳', costType: 'monthly', cost: 40, description: '연습장과 한 달 한 번 라운딩' },
+    { id: 'reading', name: '독서 모임', category: '배움', icon: '📚', costType: 'monthly', cost: 3, description: '한 달에 두 권, 함께 읽는 책' },
+    { id: 'music', name: '악기 배우기', category: '배움', icon: '🎸', costType: 'monthly', cost: 20, description: '주 1회 레슨' },
+    { id: 'class', name: '원데이 클래스', category: '배움', icon: '🧑‍🍳', costType: 'monthly', cost: 10, description: '요리·공예 등 한 달 한 번' },
+    { id: 'drawing', name: '그림 그리기', category: '창작', icon: '🎨', costType: 'monthly', cost: 7, description: '화방 재료와 작은 화실' },
+    { id: 'photo', name: '사진 찍기', category: '창작', icon: '📷', costType: 'monthly', cost: 5, description: '출사와 사진 인화' },
+    { id: 'domestic_trip', name: '국내 여행', category: '여행', icon: '🚗', costType: 'yearly', cost: 240, description: '계절마다 2박 3일 여행' },
+    { id: 'overseas_trip', name: '해외 여행', category: '여행', icon: '✈️', costType: 'yearly', cost: 400, description: '1년에 한 번 해외로' },
+    { id: 'month_stay', name: '한 달 살기', category: '여행', icon: '🏡', costType: 'yearly', cost: 300, description: '낯선 동네에서 한 달 지내기' }
+  ],
+
+  // 재정 정보 기본값. plan 페이지의 입력칸 초깃값으로 씁니다. null은 빈칸.
+  defaultFinance: {
+    age: null,            // 현재 나이 (세)
+    assets: null,         // 현재 자산 (만원)
+    monthlySaving: null,  // 월 저축액 (만원). 생활비·대출 납입 등을 빼고 저축할 수 있는 금액
+    retireAge: null,      // 희망 은퇴 나이 (세)
+    endAge: 90,           // 계획 종료 나이 (세). 이 나이까지 돈이 유지되는지 확인
+    returnRate: 3         // 예상 연 수익률 (%). 3은 3%를 뜻함
+  },
+
+  // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다.
+  financeLimits: {
+    age: { min: 15, max: 80, label: '현재 나이', unit: '세' },
+    assets: { min: 0, max: 1000000, label: '현재 자산', unit: '만원' },
+    monthlySaving: { min: 0, max: 10000, label: '월 저축액', unit: '만원' },
+    retireAge: { min: 16, max: 100, label: '희망 은퇴 나이', unit: '세' },
+    endAge: { min: 50, max: 110, label: '계획 종료 나이', unit: '세' },
+    returnRate: { min: -5, max: 15, label: '예상 연 수익률', unit: '%' }
+  }
+});

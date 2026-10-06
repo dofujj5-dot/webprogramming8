@@ -1,0 +1,9 @@
+/* 계획 비교 페이지 전용 스타일 — 담당: 이승훈
+ * 공통 스타일(.card, .table, .empty-state, .button 등)은 ../common/base.css에 있습니다. 거기는 수정하지 말고 여기서 꾸미세요.
+ */
+
+#plan-list{display:grid;gap:12px;margin-bottom:32px}
+
+/* TODO: 계획 목록 한 줄(.plan-item 등)과 비교표를 꾸미세요.
+ * 힌트: 표는 <table class="table">를 쓰면 기본 모양이 적용됩니다. 모바일에서 넘치면 감싸는 div에 overflow-x:auto;
+ */

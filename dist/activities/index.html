@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>활동 고르기 — FIRE DAY</title>
+  <link rel="stylesheet" href="../common/base.css">
+  <link rel="stylesheet" href="activities.css">
+  <script src="../common/data.js" defer></script>
+  <script src="../common/calc.js" defer></script>
+  <script src="../common/store.js" defer></script>
+  <script src="../common/layout.js" defer></script>
+  <script src="activities.js" defer></script>
+</head>
+<!-- 활동 고르기 페이지 — 담당: 이동연. 할 일은 TODO.md -->
+<body data-page="activities">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">STEP 1 · 활동 고르기</p>
+        <h1>은퇴 후, 어떤 활동으로<br>하루를 채우고 싶나요?</h1>
+        <p>마음이 가는 활동을 모두 골라보세요. 고른 활동의 예상 비용으로 취미비와 여행비가 계산돼요.</p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <p class="notice"><span class="example-badge">예시</span> 활동 비용은 체험용 예시 금액이에요.</p>
+
+        <!-- TODO: activities.js에서 이 안에 활동 카드들을 만들어 넣습니다. -->
+        <div id="activity-list" class="activity-grid"></div>
+
+        <!-- TODO: 선택 개수와 예상 비용을 여기에 표시합니다. -->
+        <div id="selection-summary" class="card" aria-live="polite">아직 고른 활동이 없어요.</div>
+
+        <p id="activity-error" class="error-text" hidden></p>
+
+        <div class="page-actions">
+          <a class="button button-outline" href="../home/index.html">← 홈으로</a>
+          <button type="button" id="next-button" class="button button-dark">다음: 내 정보 입력 →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

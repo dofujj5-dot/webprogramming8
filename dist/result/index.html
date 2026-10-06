@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>결과 보기 — FIRE DAY</title>
+  <link rel="stylesheet" href="../common/base.css">
+  <link rel="stylesheet" href="result.css">
+  <script src="../common/data.js" defer></script>
+  <script src="../common/calc.js" defer></script>
+  <script src="../common/store.js" defer></script>
+  <script src="../common/layout.js" defer></script>
+  <script src="result.js" defer></script>
+</head>
+<!-- 결과 보기 페이지 — 담당: 이도훈(팀장). 할 일은 TODO.md -->
+<body data-page="result">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">STEP 3 · 결과 보기</p>
+        <h1>원하는 생활, 언제부터 가능할까요?</h1>
+        <p>입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지 계산했어요.</p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <!-- TODO: 결과 요약 카드 / 나이별 자산 그래프 / 가장 빠른 은퇴 나이 / 계산 가정 / 계획 저장 -->
+        <div id="result-summary"></div>
+        <div id="result-chart"></div>
+        <div id="result-assumptions"></div>
+        <form id="save-plan-form"></form>
+
+        <div class="page-actions">
+          <a class="button button-outline" href="../plan/index.html">← 정보 수정하기</a>
+          <a class="button button-dark" href="../compare/index.html">저장한 계획 비교 →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>
