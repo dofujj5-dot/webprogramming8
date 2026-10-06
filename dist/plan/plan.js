@@ -6,7 +6,8 @@
 
 const draft = FireStore.getDraft();
 const form = document.getElementById('finance-form');
-const FIELDS = ['age', 'assets', 'monthlySaving', 'retireAge', 'endAge', 'returnRate'];
+// 입력칸 id 목록. 마지막 두 개(국민연금)는 선택 항목이라 비워도 된다.
+const FIELDS = ['age', 'assets', 'monthlySaving', 'retireAge', 'endAge', 'returnRate', 'pensionMonthly', 'pensionStartAge'];
 
 // TODO 1: 페이지를 열면 draft.finance의 값을 각 입력칸에 채운다. 값이 null이면 빈칸으로 둔다.
 //         예) document.getElementById('age').value = draft.finance.age ?? '';

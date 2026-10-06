@@ -8,13 +8,29 @@
  * 함수 설명과 예시는 common/README.md에 있습니다.
  */
 window.FireCalc = (function () {
+  // 결과 화면에 보여줄 계산 가정. 국민연금 문장은 입력 여부에 따라 assumptionsFor()에서 바뀐다.
   const ASSUMPTIONS = [
-    '모든 금액은 현재 가치 기준이며 물가 상승은 따로 반영하지 않았어요.',
-    '입력한 연 수익률이 매년 똑같이 유지된다고 가정했어요.',
-    '은퇴 전에는 매달 월 저축액을 더하고, 은퇴 후에는 매달 월평균 생활비를 빼요.',
-    '1년 여행비는 12로 나눠 매달 같은 금액을 쓰는 것으로 계산했어요.',
-    '세금, 연금, 은퇴 후 소득은 반영하지 않았어요.'
+    '모든 금액은 지금 돈의 가치 기준이에요. 그래서 수익률도 물가 상승률을 뺀 실질 수익률로 계산해요. (예: 예금 이자 3% − 물가 2% = 실질 1%)',
+    '입력한 실질 수익률이 매년 똑같이 유지된다고 가정했어요. 실제로는 해마다 오르내리고, 손실이 나는 해도 있어요.',
+    '현재 자산은 바로 꺼내 쓸 수 있는 돈으로 보고 계산했어요. 지금 사는 집처럼 팔지 않을 자산은 넣지 않아야 해요.',
+    '은퇴 전에는 매달 월 저축액을 더하고, 은퇴 후에는 매달 월평균 생활비를 빼요. 1년 여행비는 12로 나눠 매달 빼요.',
+    '세금, 건강보험료, 나이가 들며 늘어나는 의료비, 집 구입 같은 큰 지출은 반영하지 않았어요.'
   ];
+
+  function assumptionsFor(finance) {
+    const pension = Number(finance.pensionMonthly) || 0;
+    const pensionLine = pension > 0
+      ? '국민연금은 ' + pensionStartOf(finance) + '세부터 매달 ' + formatMoney(pension) + '을 더해요. (지금 돈 가치 기준 예상액)'
+      : '국민연금을 입력하지 않아 0원으로 계산했어요. 실제로 받게 되면 결과가 더 좋아져요.';
+    const list = ASSUMPTIONS.slice();
+    list.splice(4, 0, pensionLine);
+    return list;
+  }
+
+  function pensionStartOf(finance) {
+    const start = toNumber(finance.pensionStartAge);
+    return Number.isNaN(start) ? FireData.defaultFinance.pensionStartAge : start;
+  }
 
   function toNumber(value) {
     if (value === null || value === undefined || value === '') return NaN;
@@ -69,6 +85,7 @@ window.FireCalc = (function () {
     Object.keys(limits).forEach((field) => {
       const rule = limits[field];
       const value = toNumber(finance[field]);
+      if (Number.isNaN(value) && rule.optional) return; // 선택 항목은 비워도 된다
       if (Number.isNaN(value)) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주세요.';
       else if (value < rule.min || value > rule.max) {
         errors[field] = withJosa(rule.label, '은', '는') + ' ' + rule.min.toLocaleString('ko-KR') + '~'
@@ -89,6 +106,7 @@ window.FireCalc = (function () {
 
   /*
    * 은퇴 자산 시뮬레이션 (월 단위 반복).
+   * 매달: 자산 × (1 + 월 실질 수익률) + (은퇴 전: 월 저축액 / 은퇴 후: − 월평균 생활비) + (연금 나이부터: 국민연금)
    * plan: FireStore.getDraft()로 받은 계획 객체 (budget, finance 포함)
    * 반환:
    *   ok              입력이 올바르면 true. false면 errors에 이유가 있음
@@ -99,6 +117,8 @@ window.FireCalc = (function () {
    *   lastsUntilEnd   계획 종료 나이까지 자산이 유지되면 true
    *   finalAssets     계획 종료 나이의 자산 (만원)
    *   yearly          [{ age, assets, phase: 'saving' | 'retired' }] 나이별 자산 (차트·표용)
+   *   pensionMonthly  계산에 쓴 국민연금 월 수령액 (만원, 입력 안 했으면 0)
+   *   pensionStartAge 계산에 쓴 국민연금 시작 나이
    *   assumptions     결과 화면에 보여줄 계산 가정 문장들
    */
   function simulate(plan) {
@@ -112,6 +132,8 @@ window.FireCalc = (function () {
     const saving = Number(f.monthlySaving);
     const spend = monthlyCost(plan.budget);
     const monthlyRate = Math.pow(1 + Number(f.returnRate) / 100, 1 / 12) - 1;
+    const pension = Number(f.pensionMonthly) || 0;
+    const pensionStart = pensionStartOf(f);
 
     let assets = Number(f.assets);
     let assetsAtRetire = null;
@@ -128,7 +150,7 @@ window.FireCalc = (function () {
       }
       if (month === totalMonths) break;
 
-      assets = assets * (1 + monthlyRate) + (retired ? -spend : saving);
+      assets = assets * (1 + monthlyRate) + (retired ? -spend : saving) + (currentAge >= pensionStart ? pension : 0);
       if (assets < 0) {
         assets = 0;
         if (depletedAge === null) depletedAge = currentAge;
@@ -144,7 +166,9 @@ window.FireCalc = (function () {
       lastsUntilEnd: depletedAge === null,
       finalAssets: Math.round(assets),
       yearly,
-      assumptions: ASSUMPTIONS.slice()
+      pensionMonthly: pension,
+      pensionStartAge: pensionStart,
+      assumptions: assumptionsFor(f)
     };
   }
 

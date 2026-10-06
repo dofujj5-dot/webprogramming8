@@ -41,7 +41,8 @@ function showEmpty(errors) {
     '아직 입력하지 않았거나 다시 확인할 항목: ' + labels.join(', ');
   const s = FireData.sampleFinance;
   document.getElementById('sample-values').textContent = '예시 값: ' + s.age + '세 · 자산 ' + money(s.assets) +
-    ' · 월 저축 ' + money(s.monthlySaving) + ' · ' + s.retireAge + '세 은퇴 · ' + s.endAge + '세까지 · 연 수익률 ' + s.returnRate + '%';
+    ' · 월 저축 ' + money(s.monthlySaving) + ' · ' + s.retireAge + '세 은퇴 · ' + s.endAge + '세까지 · 실질 수익률 ' + s.returnRate + '%' +
+    ' · 국민연금 월 ' + money(s.pensionMonthly) + '(' + s.pensionStartAge + '세부터)';
   document.getElementById('result-empty').hidden = false;
 }
 
@@ -60,20 +61,23 @@ function renderVerdict(result, earliest) {
   const section = document.querySelector('.verdict');
   section.classList.toggle('is-short', !result.lastsUntilEnd);
   document.getElementById('verdict-label').textContent =
-    result.lastsUntilEnd ? '계산 결과 · 유지 가능' : '계산 결과 · 자산 부족';
+    result.lastsUntilEnd ? '이 가정이라면 · 유지 가능' : '이 가정이라면 · 자산 부족';
+  const pensionText = result.pensionMonthly > 0
+    ? result.pensionStartAge + '세부터 국민연금 월 ' + money(result.pensionMonthly) + '을 더했어요. '
+    : '국민연금은 넣지 않았어요. ';
 
   if (result.lastsUntilEnd) {
     document.getElementById('verdict-title').textContent =
-      f.retireAge + '세에 은퇴해도 ' + f.endAge + '세까지 생활비를 충당할 수 있어요.';
+      f.retireAge + '세에 은퇴해도 ' + f.endAge + '세까지 자산이 유지돼요.';
     document.getElementById('verdict-detail').textContent =
       '은퇴할 때 ' + money(result.assetsAtRetire) + '을 모아 매달 ' + money(result.monthlyCost) +
-      '씩 쓰는 계산이에요. ' + f.endAge + '세에는 ' + money(result.finalAssets) + '이 남아요.';
+      '씩 쓰는 계산이에요. ' + pensionText + f.endAge + '세에는 ' + money(result.finalAssets) + '이 남아요.';
   } else {
     document.getElementById('verdict-title').textContent =
       f.retireAge + '세에 은퇴하면 ' + result.depletedAge + '세에 자산이 바닥나요.';
-    document.getElementById('verdict-detail').textContent = earliest
+    document.getElementById('verdict-detail').textContent = pensionText + (earliest
       ? '지금 조건이라면 ' + earliest + '세에 은퇴해야 ' + f.endAge + '세까지 유지돼요. 생활비를 줄이거나 저축을 늘리면 더 앞당길 수 있어요.'
-      : '계산 범위 안에서는 ' + f.endAge + '세까지 유지되는 은퇴 나이가 없어요. 생활비나 월 저축액을 조정해 보세요.';
+      : '계산 범위 안에서는 ' + f.endAge + '세까지 유지되는 은퇴 나이가 없어요. 생활비나 월 저축액을 조정해 보세요.');
   }
 }
 
@@ -81,7 +85,7 @@ function renderVerdict(result, earliest) {
 function renderStats(result, earliest) {
   const f = plan.finance;
   const stats = [
-    { label: '은퇴 시점 자산 (' + f.retireAge + '세)', value: money(result.assetsAtRetire), note: '연 수익률 ' + f.returnRate + '% 가정' },
+    { label: '은퇴 시점 자산 (' + f.retireAge + '세)', value: money(result.assetsAtRetire), note: '실질 수익률 ' + f.returnRate + '% 가정' },
     { label: '월평균 생활비', value: money(result.monthlyCost), note: '1년 ' + money(result.annualCost) },
     result.lastsUntilEnd
       ? { label: '자산 유지', value: f.endAge + '세까지 유지', note: f.endAge + '세 자산 ' + money(result.finalAssets) }
@@ -163,6 +167,15 @@ function renderChart(result) {
   retireLabel.textContent = '은퇴 ' + retireAge + '세';
   root.append(retireLabel);
 
+  // 국민연금 시작 나이 세로선 (입력했을 때만). 은퇴 글자와 겹치지 않게 한 줄 아래에 쓴다.
+  const pensionAge = result.pensionStartAge;
+  if (result.pensionMonthly > 0 && pensionAge > startAge && pensionAge < endAge) {
+    root.append(svg('line', { x1: x(pensionAge), x2: x(pensionAge), y1: pad.top + 18, y2: y(0), class: 'pension-line' }));
+    const pensionLabel = svg('text', { x: x(pensionAge) + 6, y: pad.top + 30, class: 'marker-text is-pension' });
+    pensionLabel.textContent = '연금 ' + pensionAge + '세';
+    root.append(pensionLabel);
+  }
+
   // 자산 소진 지점
   if (result.depletedAge !== null) {
     const cx = x(result.depletedAge);
@@ -228,7 +241,7 @@ function renderTable(result) {
 }
 
 // ---------- 내 계획 요약 ----------
-function renderSummary() {
+function renderSummary(result) {
   const f = plan.finance;
   const b = plan.budget;
   document.getElementById('summary-lifestyle').textContent = lifestyleName();
@@ -245,7 +258,8 @@ function renderSummary() {
     ['여행', '1년 ' + money(b.travel)],
     ['현재 나이 · 자산', f.age + '세 · ' + money(f.assets)],
     ['월 저축액', money(f.monthlySaving)],
-    ['연 수익률 · 계획 종료', f.returnRate + '% · ' + f.endAge + '세']
+    ['실질 수익률 · 계획 종료', f.returnRate + '% · ' + f.endAge + '세'],
+    ['국민연금', result.pensionMonthly > 0 ? '월 ' + money(result.pensionMonthly) + ' · ' + result.pensionStartAge + '세부터' : '입력 안 함']
   ];
   document.getElementById('summary-list').replaceChildren(...rows.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)]));
 }
@@ -322,7 +336,7 @@ function render() {
   renderStats(result, earliest);
   renderChart(result);
   renderTable(result);
-  renderSummary();
+  renderSummary(result);
   renderAssumptions(result);
   updateRetireOutput();
   if (!nameEdited) document.getElementById('plan-name').value = defaultPlanName();

@@ -17,7 +17,8 @@
 | 값 | 단위 | 예 |
 |---|---|---|
 | 금액 | **만원** (숫자) | `160` = 160만 원 |
-| 수익률 | **퍼센트 숫자** | `3` = 연 3% |
+| 수익률 | **물가를 뺀 실질 수익률, 퍼센트 숫자** | `2` = 연 2% (예: 예금 이자 3% − 물가 2% = 1%) |
+| 자산 | 바로 꺼내 쓸 수 있는 돈만 (지금 사는 집 등 제외) | |
 | 나이 | 세 | `30` |
 | `budget.essential`, `budget.hobby` | 한 달 금액 | |
 | `budget.travel` | **1년** 금액 | |
@@ -60,9 +61,15 @@ FireData.activities[0]
 // costType: 'monthly'면 cost는 한 달 비용, 'yearly'면 1년 비용
 
 FireData.categories      // ['일상', '운동', '배움', '창작', '여행']
-FireData.defaultFinance  // { age: null, assets: null, monthlySaving: null, retireAge: null, endAge: 90, returnRate: 3 }
-FireData.sampleFinance   // { age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 3 } 미리보기·테스트용
-FireData.financeLimits.age  // { min: 15, max: 80, label: '현재 나이', unit: '세' }
+FireData.defaultFinance
+// { age: null, assets: null, monthlySaving: null, retireAge: null, endAge: 90,
+//   returnRate: 2, pensionMonthly: null, pensionStartAge: 65 }
+FireData.sampleFinance   // 미리보기·테스트용 예시 값
+// { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
+//   returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
+FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나이', unit: '세' }
+FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true }
+// optional: true인 칸(국민연금 2개)은 비워도 됩니다. 비우면 연금 0원, 시작 나이 65세로 계산.
 ```
 
 ## 4. FireStore — 페이지 사이 데이터 전달
@@ -76,7 +83,8 @@ FireData.financeLimits.age  // { min: 15, max: 80, label: '현재 나이', unit:
   lifestyle: 'slow',
   activities: ['walk', 'cafe'],
   budget: { essential: 160, hobby: 20, travel: 240 },
-  finance: { age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 3 }
+  finance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
+             returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
 }
 ```
 
@@ -116,7 +124,7 @@ FireCalc.activitiesCost(['cafe', 'domestic_trip'])
 
 const result = FireCalc.simulate(FireStore.getDraft());
 // 입력이 덜 되어 있으면: { ok: false, errors: { … } }
-// 입력이 올바르면 (예: 30세, 자산 5,000만, 월 저축 150만, 50세 은퇴, 90세까지, 연 3%, 월 생활비 200만):
+// 입력이 올바르면 (예: 30세, 자산 5,000만, 월 저축 150만, 50세 은퇴, 90세까지, 실질 3%, 국민연금 없음, 월 생활비 200만):
 // {
 //   ok: true,
 //   monthlyCost: 200,          // 월평균 생활비
@@ -126,11 +134,24 @@ const result = FireCalc.simulate(FireStore.getDraft());
 //   lastsUntilEnd: true,       // 계획 종료 나이까지 유지되는지
 //   finalAssets: 5952,         // 계획 종료 나이의 자산
 //   yearly: [{ age: 30, assets: 5000, phase: 'saving' }, …],  // 나이별 자산 (phase: 'saving' 저축기 / 'retired' 은퇴 후)
-//   assumptions: ['모든 금액은 현재 가치 기준…', …]           // 결과 화면에 보여줄 계산 가정
+//   pensionMonthly: 0,         // 계산에 쓴 국민연금 월 수령액 (입력 안 했으면 0)
+//   pensionStartAge: 65,       // 계산에 쓴 국민연금 시작 나이
+//   assumptions: ['모든 금액은 지금 돈의 가치 기준…', …]      // 결과 화면에 보여줄 계산 가정 6개
 // }
 ```
 
-계산 방식: 매달 `자산 × (1 + 월 수익률)`에 은퇴 전에는 월 저축액을 더하고, 은퇴 후에는 월평균 생활비를 뺍니다. 자산이 0 아래로 내려가면 0으로 두고 그때 나이를 `depletedAge`로 기록합니다. 가정은 `FireCalc.ASSUMPTIONS`에 있습니다.
+계산 방식 (매달 반복):
+
+```
+자산 = 자산 × (1 + 월 실질 수익률)
+     + (은퇴 전이면 월 저축액, 은퇴 후면 − 월평균 생활비)
+     + (국민연금 시작 나이부터 국민연금 월 수령액)
+```
+
+- 금액은 모두 지금 돈 가치 기준이라 물가 상승을 따로 계산하지 않고, 대신 수익률을 실질 수익률(물가를 뺀 값)로 받습니다.
+- 자산이 0 아래로 내려가면 0으로 두고 그때 나이를 `depletedAge`로 기록합니다. 나중에 연금으로 다시 늘어나도 '중간에 바닥남'으로 봅니다.
+- 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 집 구입 같은 큰 지출, 해마다 달라지는 수익률. 결과 화면의 '이렇게 계산했어요'에 그대로 안내합니다.
+- 계산 가정 문장은 `FireCalc.ASSUMPTIONS`(공통 5개) + 국민연금 입력 여부에 따른 1개입니다.
 
 ## 6. 공통 CSS 클래스 (base.css)
 

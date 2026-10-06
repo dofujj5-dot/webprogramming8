@@ -39,6 +39,8 @@
 .retire-line{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 4}
 .marker-text{font-size:12px;font-weight:650;fill:var(--ink)}
 .marker-text.is-warn{fill:var(--danger)}
+.pension-line{stroke:#5c7e40;stroke-width:1.2;stroke-dasharray:2 4}
+.marker-text.is-pension{fill:#5c7e40}
 .depleted-dot{fill:var(--danger)}
 .hover-line{stroke:#9cb36b;stroke-width:1}
 .hover-dot{fill:#fff;stroke:var(--ink);stroke-width:2}

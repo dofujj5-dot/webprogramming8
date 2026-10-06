@@ -38,25 +38,30 @@ window.FireData = Object.freeze({
   ],
 
   // 재정 정보 기본값. plan 페이지의 입력칸 초깃값으로 씁니다. null은 빈칸.
+  // 금액은 모두 '지금 돈의 가치' 기준이므로, 수익률도 물가 상승률을 뺀 실질 수익률을 씁니다.
   defaultFinance: {
     age: null,            // 현재 나이 (세)
-    assets: null,         // 현재 자산 (만원)
+    assets: null,         // 현재 자산 (만원). 바로 쓸 수 있는 돈만. 지금 사는 집처럼 팔지 않을 자산은 제외
     monthlySaving: null,  // 월 저축액 (만원). 생활비·대출 납입 등을 빼고 저축할 수 있는 금액
     retireAge: null,      // 희망 은퇴 나이 (세)
     endAge: 90,           // 계획 종료 나이 (세). 이 나이까지 돈이 유지되는지 확인
-    returnRate: 3         // 예상 연 수익률 (%). 3은 3%를 뜻함
+    returnRate: 2,        // 예상 실질 수익률 (%, 물가 상승률을 뺀 값). 2는 2%. 예: 예금 이자 3% − 물가 2% = 1%
+    pensionMonthly: null, // 국민연금 예상 월 수령액 (만원, 지금 돈 가치). 선택 — 비우면 0으로 계산
+    pensionStartAge: 65   // 국민연금 받기 시작하는 나이 (세). 1969년 이후 출생자는 보통 65세
   },
 
   // 미리보기·테스트·시연용 예시 재정 정보. 결과 페이지의 '예시 값으로 미리보기' 버튼이 사용합니다.
-  sampleFinance: { age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 3 },
+  sampleFinance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90, returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 },
 
-  // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다.
+  // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다. optional: true면 비워도 됨.
   financeLimits: {
     age: { min: 15, max: 80, label: '현재 나이', unit: '세' },
     assets: { min: 0, max: 1000000, label: '현재 자산', unit: '만원' },
     monthlySaving: { min: 0, max: 10000, label: '월 저축액', unit: '만원' },
     retireAge: { min: 16, max: 100, label: '희망 은퇴 나이', unit: '세' },
     endAge: { min: 50, max: 110, label: '계획 종료 나이', unit: '세' },
-    returnRate: { min: -5, max: 15, label: '예상 연 수익률', unit: '%' }
+    returnRate: { min: -5, max: 10, label: '예상 실질 수익률', unit: '%' },
+    pensionMonthly: { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true },
+    pensionStartAge: { min: 60, max: 70, label: '국민연금 받기 시작하는 나이', unit: '세', optional: true }
   }
 });
