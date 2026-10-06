@@ -6,6 +6,7 @@
 @font-face{font-family:Pretendard;src:url('fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root{--ink:#173f35;--ink-hover:#265849;--muted:#64736d;--lime:#d9ee75;--lime-hover:#e6f4a2;--accent:#5c7e40;--paper:#fff;--line:#dce3dd;--soft:#f3f6f1;--selected:#f1f6e5;--selected-line:#9cb36b;--danger:#b4442f;--radius:16px}
 *{box-sizing:border-box}
+[hidden]{display:none!important} /* hidden 속성이 .button 같은 display 지정보다 항상 이기도록 */
 html{scroll-behavior:smooth;scroll-padding-top:96px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:16px;line-height:1.6;word-break:keep-all}
 button,input,select,textarea,a{-webkit-tap-highlight-color:transparent}
@@ -74,6 +75,14 @@ h2{font-size:36px;line-height:1.4;font-weight:650;letter-spacing:-1.3px;margin:0
 .input:focus{border-color:var(--selected-line)}
 .input[aria-invalid=true]{border-color:var(--danger)}
 .error-text{font-size:13px;color:var(--danger);margin:0}
+
+/* 슬라이더: 채워진 정도는 JS에서 style.setProperty('--progress', '40%')로 지정 */
+input[type=range]{--progress:30%;appearance:none;-webkit-appearance:none;width:100%;height:5px;margin:9px 0;background:linear-gradient(to right,#76924e var(--progress),#e8eee3 var(--progress));border-radius:6px;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;background:#fff;border:4px solid #668542;border-radius:50%;box-shadow:0 1px 5px #173f3520}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;background:#fff;border:4px solid #668542;border-radius:50%}
+
+/* 화면에는 안 보이고 화면낭독기만 읽는 글자 (예: 눈에 보이는 제목이 따로 있는 입력칸의 label) */
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 /* 표 */
 .table{width:100%;border-collapse:collapse;font-size:14px}

@@ -1,3 +1,93 @@
-/* 결과 보기 페이지 전용 스타일 — 담당: 이도훈(팀장) */
+/* 결과 보기 페이지 전용 스타일 — 담당: 이도훈(팀장). 공통 스타일은 ../common/base.css */
 
-/* TODO: 결과 요약 카드, 자산 그래프, 계산 가정, 저장 폼 스타일 */
+/* 결과 한 줄 요약 */
+.verdict{background:var(--ink);color:#fff;border-radius:18px;padding:34px 36px;margin-bottom:20px}
+.verdict-label{display:inline-block;background:var(--lime);color:var(--ink);font-size:12px;font-weight:700;border-radius:5px;padding:3px 9px;margin:0 0 16px}
+.verdict.is-short .verdict-label{background:#f6d3c9;color:#7a2a1a}
+.verdict h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-1px;line-height:1.45;margin:0 0 12px;color:#fff}
+.verdict-detail{margin:0;color:#c1d0c5;font-size:15px;line-height:1.8}
+
+/* 핵심 숫자 */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-value{font-size:22px;font-weight:720;letter-spacing:-.6px;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat-note{font-size:12px;color:#8a958c}
+.stat.is-warn .stat-value{color:var(--danger)}
+
+/* 카드 제목 */
+.card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px}
+.card-heading h2,.card-title{font-size:20px;letter-spacing:-.5px;margin:0}
+.card-title{margin-bottom:8px}
+.card-desc{font-size:14px;color:var(--muted);margin:0 0 18px}
+
+/* 그래프 */
+.chart-card{margin-bottom:20px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
+.chart-legend li{display:flex;align-items:center;gap:6px}
+.legend-swatch{display:inline-block;width:14px;height:10px;border-radius:3px}
+.legend-swatch.saving{background:#cfe48a}
+.legend-swatch.retired{background:#a9c4b8}
+.chart-wrap{position:relative}
+#result-chart{width:100%;touch-action:pan-y}
+#result-chart svg{display:block}
+.grid-line{stroke:#e8eee3;stroke-width:1}
+.axis-text{font-size:12px;fill:#7b877e}
+.area-saving{fill:#d9ee75;opacity:.6}
+.area-retired{fill:#7ea694;opacity:.35}
+.asset-line{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+.retire-line{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 4}
+.marker-text{font-size:12px;font-weight:650;fill:var(--ink)}
+.marker-text.is-warn{fill:var(--danger)}
+.depleted-dot{fill:var(--danger)}
+.hover-line{stroke:#9cb36b;stroke-width:1}
+.hover-dot{fill:#fff;stroke:var(--ink);stroke-width:2}
+.chart-tooltip{position:absolute;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:6px 10px;border-radius:7px;white-space:nowrap;pointer-events:none}
+.chart-table{margin-top:14px;font-size:14px}
+.chart-table summary{cursor:pointer;color:var(--accent);font-weight:650}
+.table-scroll{overflow-x:auto;margin-top:12px}
+.table tr.is-retire td{background:var(--selected);font-weight:650}
+
+/* 은퇴 나이 바꿔보기 + 내 계획 요약 */
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;align-items:start}
+.retire-hint{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.retire-hint p{margin:0;font-size:14px;color:var(--muted);line-height:1.7}
+.retire-control{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
+.retire-control label{color:var(--muted)}
+.retire-control output{font-size:28px;font-weight:720;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.range-ends{display:flex;justify-content:space-between;font-size:12px;color:#939b92;margin-top:6px}
+.summary-life{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.summary-life strong{color:var(--ink);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px}
+.chip.is-empty{color:var(--muted)}
+.summary-list{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 16px;font-size:14px}
+.summary-list dt{color:var(--muted)}
+.summary-list dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.summary-links{display:flex;flex-wrap:wrap;gap:16px;margin:0;font-size:13px}
+.summary-links a{color:var(--accent);border-bottom:1px solid #c9d6bf}
+
+/* 계산 가정 */
+.assumptions{margin-bottom:20px}
+.assumptions ul{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.9}
+.assumptions-note{margin:0;font-size:13px;color:#8a958c}
+
+/* 계획 저장 */
+.save-row{display:flex;gap:10px}
+.save-row .input{flex:1}
+.save-status{margin:12px 0 0;font-size:14px;min-height:1.6em}
+.save-status.is-done{color:var(--accent)}
+.save-status a{font-weight:650;border-bottom:1px solid currentColor}
+
+/* 정보 부족 */
+.empty-title{font-size:18px;font-weight:650;color:var(--ink);margin:0 0 8px}
+#result-empty p{margin:0 0 20px}
+
+@media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.result-grid{grid-template-columns:1fr}
+.verdict{padding:26px 22px}
+}
+@media(max-width:540px){.stat-grid{grid-template-columns:1fr}
+.stat-value{font-size:20px}
+.save-row{flex-direction:column}
+}

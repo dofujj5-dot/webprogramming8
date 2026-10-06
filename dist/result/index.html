@@ -27,11 +27,92 @@
 
     <section class="page-body">
       <div class="container">
-        <!-- TODO: 결과 요약 카드 / 나이별 자산 그래프 / 가장 빠른 은퇴 나이 / 계산 가정 / 계획 저장 -->
-        <div id="result-summary"></div>
-        <div id="result-chart"></div>
-        <div id="result-assumptions"></div>
-        <form id="save-plan-form"></form>
+        <!-- 정보가 덜 입력됐을 때 -->
+        <div id="result-empty" class="empty-state" hidden>
+          <p class="empty-title">아직 계산할 정보가 부족해요.</p>
+          <p id="result-empty-detail">현재 나이, 자산, 월 저축액, 희망 은퇴 나이를 먼저 입력해 주세요.</p>
+          <a class="button button-dark" href="../plan/index.html">내 정보 입력하러 가기</a>
+        </div>
+
+        <div id="result-content" hidden>
+          <!-- 결과 한 줄 요약 -->
+          <section class="verdict" aria-live="polite">
+            <p class="verdict-label" id="verdict-label"></p>
+            <h2 id="verdict-title"></h2>
+            <p class="verdict-detail" id="verdict-detail"></p>
+          </section>
+
+          <!-- 핵심 숫자 -->
+          <div class="stat-grid" id="stat-grid"></div>
+
+          <!-- 나이별 자산 그래프 -->
+          <section class="card chart-card" aria-labelledby="chart-title">
+            <div class="card-heading">
+              <h2 id="chart-title">나이별 자산 변화</h2>
+              <ul class="chart-legend" aria-hidden="true">
+                <li><span class="legend-swatch saving"></span>은퇴 전 (저축)</li>
+                <li><span class="legend-swatch retired"></span>은퇴 후 (생활비 사용)</li>
+              </ul>
+            </div>
+            <div class="chart-wrap">
+              <div id="result-chart"></div>
+              <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+            </div>
+            <details class="chart-table">
+              <summary>표로 보기</summary>
+              <div class="table-scroll"><table class="table" id="yearly-table"></table></div>
+            </details>
+          </section>
+
+          <div class="result-grid">
+            <!-- 은퇴 나이 바꿔보기 -->
+            <section class="card" aria-labelledby="retire-title">
+              <h2 id="retire-title" class="card-title">은퇴 나이 바꿔보기</h2>
+              <p class="card-desc">은퇴 나이를 움직이면 결과가 바로 다시 계산돼요. 바꾼 나이는 지금 계획에 반영돼요.</p>
+              <div class="retire-control">
+                <label for="retire-age">희망 은퇴 나이</label>
+                <output id="retire-age-value" for="retire-age"></output>
+              </div>
+              <input type="range" id="retire-age" step="1">
+              <div class="range-ends"><span id="retire-min"></span><span id="retire-max"></span></div>
+              <div class="retire-hint">
+                <p id="retire-hint-text"></p>
+                <button type="button" class="button button-small button-outline" id="retire-earliest" hidden></button>
+              </div>
+            </section>
+
+            <!-- 내 계획 요약 -->
+            <section class="card" aria-labelledby="summary-title">
+              <h2 id="summary-title" class="card-title">내 계획 요약</h2>
+              <p class="summary-life">생활 유형 <strong id="summary-lifestyle"></strong></p>
+              <div class="chips" id="summary-activities"></div>
+              <dl class="summary-list" id="summary-list"></dl>
+              <p class="summary-links">
+                <a href="../activities/index.html">활동 다시 고르기</a>
+                <a href="../plan/index.html">정보 수정하기</a>
+              </p>
+            </section>
+          </div>
+
+          <!-- 계산 가정 -->
+          <section class="card assumptions" aria-labelledby="assumptions-title">
+            <h2 id="assumptions-title" class="card-title">이렇게 계산했어요</h2>
+            <ul id="result-assumptions"></ul>
+            <p class="assumptions-note">입력한 가정으로 계산한 참고용 결과예요. 확정된 은퇴 날짜나 투자 성공 확률이 아니에요.</p>
+          </section>
+
+          <!-- 계획 저장 -->
+          <form id="save-plan-form" class="card save-card" novalidate>
+            <h2 class="card-title">이 계획 저장하기</h2>
+            <p class="card-desc">저장한 계획은 계획 비교 페이지에서 다른 계획과 나란히 볼 수 있어요.</p>
+            <div class="save-row">
+              <label class="visually-hidden" for="plan-name">계획 이름</label>
+              <input class="input" id="plan-name" name="plan-name" maxlength="30" autocomplete="off">
+              <button type="submit" class="button button-dark">저장</button>
+            </div>
+            <p class="save-status" id="save-status" aria-live="polite"></p>
+          </form>
+        </div>
 
         <div class="page-actions">
           <a class="button button-outline" href="../plan/index.html">← 정보 수정하기</a>

@@ -146,5 +146,7 @@ const result = FireCalc.simulate(FireStore.getDraft());
 | `.input-with-unit` | 입력칸 옆에 단위(세, 만원) 붙이기 |
 | `.table` | 표 |
 | `.empty-state` | "아직 없어요" 빈 상태 안내 |
+| `input[type=range]` | 슬라이더 모양 (채워진 정도는 JS에서 `--progress` 지정) |
+| `.visually-hidden` | 화면에는 안 보이고 화면낭독기만 읽는 글자 |
 
 색 변수: `--ink`(짙은 초록), `--lime`(연두), `--muted`(회색 글자), `--line`(테두리), `--soft`(연한 배경), `--selected` / `--selected-line`(선택 상태), `--danger`(오류 빨강).

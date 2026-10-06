@@ -1,17 +1,337 @@
 'use strict';
 
 // 결과 보기 페이지 — 담당: 이도훈(팀장)
-// 할 일 목록: TODO.md / 공통 함수 설명: ../common/README.md
+// 작성 중인 계획(FireStore)으로 은퇴 시뮬레이션(FireCalc.simulate)을 하고,
+// 요약·그래프·표·계산 가정을 보여준 뒤 계획을 저장한다.
 
-const draft = FireStore.getDraft();
-const result = FireCalc.simulate(draft);
+const plan = FireStore.getDraft();
+const money = FireCalc.formatMoney;
+let nameEdited = false; // 사용자가 계획 이름을 직접 고쳤으면 자동 이름으로 덮어쓰지 않는다
 
-// TODO 1: result.ok가 false면(정보 미입력) 안내와 plan 페이지 링크를 보여준다.
-// TODO 2: 요약 카드 — 은퇴 가능 여부(lastsUntilEnd / depletedAge), 은퇴 시점 자산, 월평균 생활비
-// TODO 3: 나이별 자산 그래프 — result.yearly (saving/retired 구간 색 구분)
-// TODO 4: FireCalc.findEarliestRetireAge(draft) — 없으면 '계산 범위 내 미충족'
-// TODO 5: 계산 가정 — result.assumptions 목록
-// TODO 6: 계획 저장 — 이름 입력 후 FireStore.savePlan(name) → compare 페이지 안내
+// 요소 만들기 도우미: el('li', { class: 'chip' }, '내용') — 글자는 textContent로 넣어 안전하다.
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([key, value]) => {
+    if (key === 'class') node.className = value;
+    else node.setAttribute(key, value);
+  });
+  children.forEach((child) => node.append(child));
+  return node;
+}
 
-console.log('[result] 계획:', draft);
-console.log('[result] 계산 결과:', result);
+// 그래프 축 글자: 58059 → '5.8억', 3000 → '3,000만'
+function axisLabel(man) {
+  if (man >= 10000) return (Math.round(man / 1000) / 10).toLocaleString('ko-KR') + '억';
+  return Math.round(man).toLocaleString('ko-KR') + '만';
+}
+
+function lifestyleName() {
+  const lifestyle = FireData.lifestyles[plan.lifestyle];
+  return lifestyle ? lifestyle.name : '직접 정한 생활';
+}
+
+function defaultPlanName() {
+  return lifestyleName() + ' · ' + plan.finance.retireAge + '세 은퇴';
+}
+
+// ---------- 정보 부족 화면 ----------
+function showEmpty(errors) {
+  const labels = Object.keys(errors).map((field) => FireData.financeLimits[field].label);
+  document.getElementById('result-empty-detail').textContent =
+    '아직 입력하지 않았거나 다시 확인할 항목: ' + labels.join(', ');
+  document.getElementById('result-empty').hidden = false;
+}
+
+// ---------- 결과 한 줄 요약 ----------
+function renderVerdict(result, earliest) {
+  const f = plan.finance;
+  const section = document.querySelector('.verdict');
+  section.classList.toggle('is-short', !result.lastsUntilEnd);
+  document.getElementById('verdict-label').textContent =
+    result.lastsUntilEnd ? '계산 결과 · 유지 가능' : '계산 결과 · 자산 부족';
+
+  if (result.lastsUntilEnd) {
+    document.getElementById('verdict-title').textContent =
+      f.retireAge + '세에 은퇴해도 ' + f.endAge + '세까지 생활비를 충당할 수 있어요.';
+    document.getElementById('verdict-detail').textContent =
+      '은퇴할 때 ' + money(result.assetsAtRetire) + '을 모아 매달 ' + money(result.monthlyCost) +
+      '씩 쓰는 계산이에요. ' + f.endAge + '세에는 ' + money(result.finalAssets) + '이 남아요.';
+  } else {
+    document.getElementById('verdict-title').textContent =
+      f.retireAge + '세에 은퇴하면 ' + result.depletedAge + '세에 자산이 바닥나요.';
+    document.getElementById('verdict-detail').textContent = earliest
+      ? '지금 조건이라면 ' + earliest + '세에 은퇴해야 ' + f.endAge + '세까지 유지돼요. 생활비를 줄이거나 저축을 늘리면 더 앞당길 수 있어요.'
+      : '계산 범위 안에서는 ' + f.endAge + '세까지 유지되는 은퇴 나이가 없어요. 생활비나 월 저축액을 조정해 보세요.';
+  }
+}
+
+// ---------- 핵심 숫자 4개 ----------
+function renderStats(result, earliest) {
+  const f = plan.finance;
+  const stats = [
+    { label: '은퇴 시점 자산 (' + f.retireAge + '세)', value: money(result.assetsAtRetire), note: '연 수익률 ' + f.returnRate + '% 가정' },
+    { label: '월평균 생활비', value: money(result.monthlyCost), note: '1년 ' + money(result.annualCost) },
+    result.lastsUntilEnd
+      ? { label: '자산 유지', value: f.endAge + '세까지 유지', note: f.endAge + '세 자산 ' + money(result.finalAssets) }
+      : { label: '자산 유지', value: result.depletedAge + '세에 소진', note: f.endAge + '세까지 ' + (f.endAge - result.depletedAge) + '년 부족', warn: true },
+    { label: '가장 빠른 은퇴 나이', value: earliest ? earliest + '세' : '계산 범위 내 미충족', note: f.endAge + '세까지 유지되는 기준' }
+  ];
+  const grid = document.getElementById('stat-grid');
+  grid.replaceChildren(...stats.map((stat) =>
+    el('div', { class: 'stat' + (stat.warn ? ' is-warn' : '') },
+      el('span', { class: 'stat-label' }, stat.label),
+      el('strong', { class: 'stat-value' }, stat.value),
+      el('span', { class: 'stat-note' }, stat.note))));
+}
+
+// ---------- 나이별 자산 그래프 (SVG) ----------
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs) {
+  const node = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+}
+
+// 세로축 눈금을 1·2·5 단위의 깔끔한 숫자로 정한다. 58059 → 눈금 간격 2억, 최대 6억
+function niceScale(maxValue) {
+  if (maxValue <= 0) return { max: 1000, step: 250 };
+  const rough = maxValue / 4;
+  const power = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough);
+  return { max: Math.ceil(maxValue / step) * step, step };
+}
+
+let chartState = null; // 마우스 위치 → 나이 계산에 필요한 값
+
+function renderChart(result) {
+  const box = document.getElementById('result-chart');
+  const width = Math.max(box.clientWidth, 280);
+  const height = width < 560 ? 240 : 320;
+  const pad = { top: 16, right: 16, bottom: 34, left: width < 560 ? 48 : 60 };
+  const data = result.yearly;
+  const startAge = data[0].age;
+  const endAge = data[data.length - 1].age;
+  const scale = niceScale(Math.max(...data.map((d) => d.assets)));
+  const maxValue = scale.max;
+  const x = (age) => pad.left + (age - startAge) / (endAge - startAge) * (width - pad.left - pad.right);
+  const y = (value) => pad.top + (1 - value / maxValue) * (height - pad.top - pad.bottom);
+  const retireAge = Number(plan.finance.retireAge);
+
+  const root = svg('svg', { width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img',
+    'aria-label': startAge + '세부터 ' + endAge + '세까지 나이별 자산 그래프. 은퇴 시점 자산 ' + money(result.assetsAtRetire) +
+      (result.lastsUntilEnd ? ', 계획 종료 나이까지 유지' : ', ' + result.depletedAge + '세에 소진') });
+
+  // 가로 눈금선과 금액 글자
+  for (let value = 0; value <= maxValue; value += scale.step) {
+    root.append(svg('line', { x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value), class: 'grid-line' }));
+    const label = svg('text', { x: pad.left - 8, y: y(value) + 4, 'text-anchor': 'end', class: 'axis-text' });
+    label.textContent = value === 0 ? '0' : axisLabel(value);
+    root.append(label);
+  }
+  // 나이 글자 (10살 간격)
+  for (let age = Math.ceil(startAge / 10) * 10; age <= endAge; age += 10) {
+    const label = svg('text', { x: x(age), y: height - 10, 'text-anchor': 'middle', class: 'axis-text' });
+    label.textContent = age + '세';
+    root.append(label);
+  }
+
+  // 은퇴 전 / 은퇴 후 영역 (은퇴 나이에서 두 영역이 이어지도록 경계 점을 양쪽에 포함)
+  const area = (points) => points.length < 2 ? '' :
+    'M' + x(points[0].age) + ',' + y(0) + points.map((d) => 'L' + x(d.age) + ',' + y(d.assets)).join('') +
+    'L' + x(points[points.length - 1].age) + ',' + y(0) + 'Z';
+  const saving = data.filter((d) => d.age <= retireAge);
+  const retired = data.filter((d) => d.age >= retireAge);
+  root.append(svg('path', { d: area(saving), class: 'area-saving' }));
+  root.append(svg('path', { d: area(retired), class: 'area-retired' }));
+  root.append(svg('polyline', { points: data.map((d) => x(d.age) + ',' + y(d.assets)).join(' '), class: 'asset-line' }));
+
+  // 은퇴 나이 세로선
+  root.append(svg('line', { x1: x(retireAge), x2: x(retireAge), y1: pad.top, y2: y(0), class: 'retire-line' }));
+  const retireLabel = svg('text', { x: x(retireAge) + 6, y: pad.top + 12, class: 'marker-text' });
+  retireLabel.textContent = '은퇴 ' + retireAge + '세';
+  root.append(retireLabel);
+
+  // 자산 소진 지점
+  if (result.depletedAge !== null) {
+    const cx = x(result.depletedAge);
+    root.append(svg('circle', { cx, cy: y(0), r: 5, class: 'depleted-dot' }));
+    // 소진 이후는 0으로 평평하므로 점 오른쪽 위가 비어 있다. 오른쪽 끝 근처면 왼쪽에 쓴다.
+    const nearRight = cx > width - 90;
+    const label = svg('text', { x: nearRight ? cx - 10 : cx + 10, y: y(0) - 10, 'text-anchor': nearRight ? 'end' : 'start', class: 'marker-text is-warn' });
+    label.textContent = result.depletedAge + '세 소진';
+    root.append(label);
+  }
+
+  // 마우스를 올린 나이 표시용 세로선과 점
+  const guide = svg('line', { y1: pad.top, y2: y(0), class: 'hover-line', visibility: 'hidden' });
+  const dot = svg('circle', { r: 4.5, class: 'hover-dot', visibility: 'hidden' });
+  root.append(guide, dot);
+
+  box.replaceChildren(root);
+  chartState = { data, startAge, endAge, x, y, pad, width, guide, dot, root };
+}
+
+function showTooltip(event) {
+  if (!chartState) return;
+  const { data, startAge, endAge, x, y, pad, width, guide, dot, root } = chartState;
+  const rect = root.getBoundingClientRect();
+  const px = event.clientX - rect.left;
+  const ratio = Math.min(Math.max((px - pad.left) / (width - pad.left - pad.right), 0), 1);
+  const age = Math.round(startAge + ratio * (endAge - startAge));
+  const point = data.find((d) => d.age === age);
+  if (!point) return;
+  guide.setAttribute('x1', x(age));
+  guide.setAttribute('x2', x(age));
+  dot.setAttribute('cx', x(age));
+  dot.setAttribute('cy', y(point.assets));
+  guide.setAttribute('visibility', 'visible');
+  dot.setAttribute('visibility', 'visible');
+  const tip = document.getElementById('chart-tooltip');
+  tip.textContent = age + '세 · ' + money(point.assets) + (point.phase === 'retired' ? ' (은퇴 후)' : ' (저축 중)');
+  tip.hidden = false;
+  const left = Math.min(Math.max(x(age), 70), width - 70);
+  tip.style.left = left + 'px';
+  tip.style.top = Math.max(y(point.assets) - 44, 0) + 'px';
+}
+
+function hideTooltip() {
+  if (!chartState) return;
+  chartState.guide.setAttribute('visibility', 'hidden');
+  chartState.dot.setAttribute('visibility', 'hidden');
+  document.getElementById('chart-tooltip').hidden = true;
+}
+
+// ---------- 표로 보기 (5살 간격 + 은퇴 나이 + 마지막 나이) ----------
+function renderTable(result) {
+  const retireAge = Number(plan.finance.retireAge);
+  const last = result.yearly[result.yearly.length - 1].age;
+  const rows = result.yearly.filter((d) => d.age % 5 === 0 || d.age === retireAge || d.age === last || d === result.yearly[0]);
+  const table = document.getElementById('yearly-table');
+  table.replaceChildren(
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '나이'), el('th', { scope: 'col' }, '자산'), el('th', { scope: 'col' }, '구간'))),
+    el('tbody', {}, ...rows.map((d) => el('tr', d.age === retireAge ? { class: 'is-retire' } : {},
+      el('td', {}, d.age + '세' + (d.age === retireAge ? ' (은퇴)' : '')),
+      el('td', {}, money(d.assets)),
+      el('td', {}, d.phase === 'retired' ? '은퇴 후' : '저축 중')))));
+}
+
+// ---------- 내 계획 요약 ----------
+function renderSummary() {
+  const f = plan.finance;
+  const b = plan.budget;
+  document.getElementById('summary-lifestyle').textContent = lifestyleName();
+
+  const chips = document.getElementById('summary-activities');
+  const activities = plan.activities.map((id) => FireCalc.findActivity(id)).filter(Boolean);
+  chips.replaceChildren(...(activities.length
+    ? activities.map((a) => el('span', { class: 'chip' }, a.icon + ' ' + a.name))
+    : [el('span', { class: 'chip is-empty' }, '고른 활동 없음')]));
+
+  const rows = [
+    ['기본 생활비', '월 ' + money(b.essential)],
+    ['취미·여가', '월 ' + money(b.hobby)],
+    ['여행', '1년 ' + money(b.travel)],
+    ['현재 나이 · 자산', f.age + '세 · ' + money(f.assets)],
+    ['월 저축액', money(f.monthlySaving)],
+    ['연 수익률 · 계획 종료', f.returnRate + '% · ' + f.endAge + '세']
+  ];
+  document.getElementById('summary-list').replaceChildren(...rows.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)]));
+}
+
+// ---------- 계산 가정 ----------
+function renderAssumptions(result) {
+  document.getElementById('result-assumptions').replaceChildren(...result.assumptions.map((text) => el('li', {}, text)));
+}
+
+// ---------- 은퇴 나이 슬라이더 ----------
+function setupRetireSlider() {
+  const f = plan.finance;
+  const slider = document.getElementById('retire-age');
+  slider.min = Number(f.age) + 1;
+  slider.max = Number(f.endAge) - 1;
+  slider.value = f.retireAge;
+  document.getElementById('retire-min').textContent = slider.min + '세';
+  document.getElementById('retire-max').textContent = slider.max + '세';
+  slider.addEventListener('input', () => {
+    plan.finance.retireAge = Number(slider.value);
+    FireStore.updateDraft({ finance: { retireAge: plan.finance.retireAge } });
+    render();
+  });
+  document.getElementById('retire-earliest').addEventListener('click', () => {
+    slider.value = earliest;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+function updateRetireOutput() {
+  const slider = document.getElementById('retire-age');
+  const value = Number(plan.finance.retireAge);
+  document.getElementById('retire-age-value').textContent = value + '세';
+  slider.style.setProperty('--progress', ((value - slider.min) / (slider.max - slider.min) * 100) + '%');
+  slider.setAttribute('aria-valuetext', value + '세');
+
+  // 가장 빠른 은퇴 나이 안내와 바로가기 버튼
+  const hint = document.getElementById('retire-hint-text');
+  const button = document.getElementById('retire-earliest');
+  if (earliest === null) {
+    hint.textContent = '지금 조건으로는 ' + plan.finance.endAge + '세까지 유지되는 은퇴 나이가 없어요. 생활비나 월 저축액을 바꿔 보세요.';
+    button.hidden = true;
+  } else {
+    hint.textContent = '지금 조건에서 ' + plan.finance.endAge + '세까지 유지되는 가장 빠른 은퇴 나이는 ' + earliest + '세예요.';
+    button.textContent = earliest + '세로 보기';
+    button.hidden = value === earliest;
+  }
+}
+
+// ---------- 계획 저장 ----------
+function setupSaveForm() {
+  const input = document.getElementById('plan-name');
+  const status = document.getElementById('save-status');
+  input.value = defaultPlanName();
+  input.addEventListener('input', () => { nameEdited = true; });
+
+  document.getElementById('save-plan-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const saved = FireStore.savePlan(input.value);
+    const count = FireStore.listPlans().length;
+    status.replaceChildren(
+      '‘' + saved.name + '’ 계획을 저장했어요. 저장한 계획 ' + count + '개 · ',
+      el('a', { href: '../compare/index.html' }, '계획 비교에서 보기 →'));
+    status.classList.add('is-done');
+  });
+}
+
+// ---------- 화면 전체 그리기 ----------
+let earliest = null;
+
+function render() {
+  const result = FireCalc.simulate(plan);
+  renderVerdict(result, earliest);
+  renderStats(result, earliest);
+  renderChart(result);
+  renderTable(result);
+  renderSummary();
+  renderAssumptions(result);
+  updateRetireOutput();
+  if (!nameEdited) document.getElementById('plan-name').value = defaultPlanName();
+}
+
+const firstResult = FireCalc.simulate(plan);
+if (!firstResult.ok) {
+  showEmpty(firstResult.errors);
+} else {
+  document.getElementById('result-content').hidden = false;
+  earliest = FireCalc.findEarliestRetireAge(plan); // 은퇴 나이와 상관없으므로 한 번만 계산
+  setupRetireSlider();
+  setupSaveForm();
+  render();
+
+  const chartBox = document.getElementById('result-chart');
+  chartBox.addEventListener('pointermove', showTooltip);
+  chartBox.addEventListener('pointerleave', hideTooltip);
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderChart(FireCalc.simulate(plan)), 150);
+  });
+}
