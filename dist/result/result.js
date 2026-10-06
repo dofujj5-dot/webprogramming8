@@ -39,7 +39,19 @@ function showEmpty(errors) {
   const labels = Object.keys(errors).map((field) => FireData.financeLimits[field].label);
   document.getElementById('result-empty-detail').textContent =
     '아직 입력하지 않았거나 다시 확인할 항목: ' + labels.join(', ');
+  const s = FireData.sampleFinance;
+  document.getElementById('sample-values').textContent = '예시 값: ' + s.age + '세 · 자산 ' + money(s.assets) +
+    ' · 월 저축 ' + money(s.monthlySaving) + ' · ' + s.retireAge + '세 은퇴 · ' + s.endAge + '세까지 · 연 수익률 ' + s.returnRate + '%';
   document.getElementById('result-empty').hidden = false;
+}
+
+// '예시 값으로 미리보기': 재정 정보를 예시 값으로 채우고 바로 결과를 보여준다. (생활비·활동은 그대로)
+function useSample() {
+  plan.finance = Object.assign({}, FireData.sampleFinance);
+  FireStore.updateDraft({ finance: plan.finance });
+  document.getElementById('sample-notice').hidden = false;
+  start();
+  document.getElementById('verdict-title').focus();
 }
 
 // ---------- 결과 한 줄 요약 ----------
@@ -316,10 +328,9 @@ function render() {
   if (!nameEdited) document.getElementById('plan-name').value = defaultPlanName();
 }
 
-const firstResult = FireCalc.simulate(plan);
-if (!firstResult.ok) {
-  showEmpty(firstResult.errors);
-} else {
+// 결과 화면 시작: 입력이 올바를 때 한 번만 부른다.
+function start() {
+  document.getElementById('result-empty').hidden = true;
   document.getElementById('result-content').hidden = false;
   earliest = FireCalc.findEarliestRetireAge(plan); // 은퇴 나이와 상관없으므로 한 번만 계산
   setupRetireSlider();
@@ -334,4 +345,12 @@ if (!firstResult.ok) {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => renderChart(FireCalc.simulate(plan)), 150);
   });
+}
+
+const firstResult = FireCalc.simulate(plan);
+if (firstResult.ok) {
+  start();
+} else {
+  showEmpty(firstResult.errors);
+  document.getElementById('use-sample').addEventListener('click', useSample, { once: true });
 }

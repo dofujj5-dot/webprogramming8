@@ -31,14 +31,21 @@
         <div id="result-empty" class="empty-state" hidden>
           <p class="empty-title">아직 계산할 정보가 부족해요.</p>
           <p id="result-empty-detail">현재 나이, 자산, 월 저축액, 희망 은퇴 나이를 먼저 입력해 주세요.</p>
-          <a class="button button-dark" href="../plan/index.html">내 정보 입력하러 가기</a>
+          <div class="empty-actions">
+            <a class="button button-dark" href="../plan/index.html">내 정보 입력하러 가기</a>
+            <button type="button" class="button button-outline" id="use-sample">예시 값으로 미리보기</button>
+          </div>
+          <p class="empty-sample-note" id="sample-values"></p>
         </div>
 
         <div id="result-content" hidden>
+          <p class="notice sample-notice" id="sample-notice" hidden>
+            <span class="example-badge">예시</span> 예시 값으로 계산한 결과예요. <a href="../plan/index.html">내 정보 입력</a>에서 내 값으로 바꿔 보세요.
+          </p>
           <!-- 결과 한 줄 요약 -->
           <section class="verdict" aria-live="polite">
             <p class="verdict-label" id="verdict-label"></p>
-            <h2 id="verdict-title"></h2>
+            <h2 id="verdict-title" tabindex="-1"></h2>
             <p class="verdict-detail" id="verdict-detail"></p>
           </section>
 

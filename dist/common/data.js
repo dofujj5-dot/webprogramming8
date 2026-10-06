@@ -47,6 +47,9 @@ window.FireData = Object.freeze({
     returnRate: 3         // 예상 연 수익률 (%). 3은 3%를 뜻함
   },
 
+  // 미리보기·테스트·시연용 예시 재정 정보. 결과 페이지의 '예시 값으로 미리보기' 버튼이 사용합니다.
+  sampleFinance: { age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 3 },
+
   // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다.
   financeLimits: {
     age: { min: 15, max: 80, label: '현재 나이', unit: '세' },

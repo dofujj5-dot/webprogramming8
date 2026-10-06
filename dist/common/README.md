@@ -61,6 +61,7 @@ FireData.activities[0]
 
 FireData.categories      // ['일상', '운동', '배움', '창작', '여행']
 FireData.defaultFinance  // { age: null, assets: null, monthlySaving: null, retireAge: null, endAge: 90, returnRate: 3 }
+FireData.sampleFinance   // { age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 3 } 미리보기·테스트용
 FireData.financeLimits.age  // { min: 15, max: 80, label: '현재 나이', unit: '세' }
 ```
 

@@ -82,6 +82,10 @@
 /* 정보 부족 */
 .empty-title{font-size:18px;font-weight:650;color:var(--ink);margin:0 0 8px}
 #result-empty p{margin:0 0 20px}
+.empty-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+#result-empty .empty-sample-note{margin:16px 0 0;font-size:13px}
+.sample-notice a{color:var(--accent);font-weight:650;border-bottom:1px solid currentColor}
+#verdict-title:focus{outline:none}
 
 @media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:800px){.result-grid{grid-template-columns:1fr}
