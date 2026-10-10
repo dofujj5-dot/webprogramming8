@@ -83,7 +83,11 @@ function renderPlanList() {
       '<div class="empty-state">' +
         '<p>저장한 계획이 없어요.</p>' +
         '<p>결과 페이지에서 계획을 저장해 보세요.</p>' +
-        '<a class="button button-dark button-small" href="../result/index.html">결과 보기로 가기</a>' +
+        '<div class="empty-actions">' +
+          '<a class="button button-dark button-small" href="../result/index.html">결과 보기로 가기</a>' +
+          '<button type="button" class="button button-lime button-small" data-action="sample">예시 계획 3개 넣어 보기</button>' +
+        '</div>' +
+        '<p class="empty-hint">예시 계획은 이 브라우저에만 저장돼요. 필요 없으면 [삭제]로 지우면 돼요.</p>' +
       '</div>';
     return;
   }
@@ -288,11 +292,57 @@ function renderCompareTable() {
   compareTable.replaceChildren(title, wrapper, note);
 }
 
+// 추가 기능: 저장한 계획이 없을 때 [예시 계획 3개 넣어 보기]
+// 파이어족답게 월 저축 300만 원으로, 은퇴 나이·생활 유형만 다르게 한 예시. 나머지는 FireData.sampleFinance 그대로.
+const SAMPLE_PLANS = [
+  { name: '(예시) 느긋한 일상 · 39세 은퇴', lifestyle: 'slow', retireAge: 39 },
+  { name: '(예시) 새로운 곳으로 · 45세 은퇴', lifestyle: 'explore', retireAge: 45 },
+  { name: '(예시) 좋아하는 일에 몰입 · 50세 은퇴', lifestyle: 'create', retireAge: 50 }
+];
+
+// FireStore.savePlan()은 '지금 작성 중인 계획(draft)'을 저장하므로,
+// 예시마다 draft를 잠깐 바꿔 저장하고 끝나면 원래 draft로 되돌린다.
+function addSamplePlans() {
+  const originalDraft = FireStore.getDraft();
+  let index = 0;
+
+  function saveNext() {
+    if (index >= SAMPLE_PLANS.length) {
+      FireStore.updateDraft(originalDraft);
+      renderPlanList();
+      return;
+    }
+
+    const sample = SAMPLE_PLANS[index];
+    const lifestyle = FireData.lifestyles[sample.lifestyle];
+    FireStore.updateDraft({
+      lifestyle: sample.lifestyle,
+      activities: [],
+      budget: { essential: lifestyle.essential, hobby: lifestyle.hobby, travel: lifestyle.travel },
+      finance: Object.assign({}, FireData.sampleFinance, { monthlySaving: 300, retireAge: sample.retireAge })
+    });
+    FireStore.savePlan(sample.name);
+    index += 1;
+
+    // 계획 id가 저장한 시각(1/1000초)으로 만들어져서, 한꺼번에 저장하면 id가 겹칠 수 있다.
+    // 그래서 하나 저장할 때마다 아주 잠깐(10ms) 쉬었다가 다음 것을 저장한다.
+    setTimeout(saveNext, 10);
+  }
+
+  saveNext();
+}
+
 // TODO 4 (완료): [삭제]·[불러오기] 버튼
 // 버튼도 여러 개라서 체크박스처럼 목록 전체(#plan-list)에서 클릭을 듣고, data-action으로 어떤 버튼인지 구분한다.
 planList.addEventListener('click', function (event) {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
+
+  if (button.dataset.action === 'sample') {
+    button.disabled = true; // 두 번 눌러 6개가 생기지 않게
+    addSamplePlans();
+    return;
+  }
 
   const plan = FireStore.getPlan(button.dataset.id);
   if (!plan) return;
