@@ -4,6 +4,41 @@
 
 #plan-list{display:grid;gap:12px;margin-bottom:32px}
 
-/* TODO: 계획 목록 한 줄(.plan-item 등)과 비교표를 꾸미세요.
- * 힌트: 표는 <table class="table">를 쓰면 기본 모양이 적용됩니다. 모바일에서 넘치면 감싸는 div에 overflow-x:auto;
- */
+/* 계획 목록 — 한 줄: [체크박스] [이름·날짜·생활비] [불러오기][삭제] */
+.plan-items{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.plan-item{display:flex;align-items:center;gap:16px}
+.plan-check{width:20px;height:20px;flex:none;accent-color:var(--ink);cursor:pointer}
+.plan-info{flex:1;min-width:0;display:grid;gap:4px;cursor:pointer}
+.plan-name{font-size:17px;overflow-wrap:anywhere}
+.plan-meta{font-size:13px;color:var(--muted)}
+.plan-actions{display:flex;gap:8px;flex:none}
+.check-status{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.check-status.is-warning{color:var(--danger);font-weight:600}
+.plan-item:has(.plan-check:checked){background:var(--selected);border-color:var(--selected-line)}
+.empty-state p{margin:0 0 6px}
+.empty-state .button{margin-top:14px}
+
+/* 모바일: 버튼을 이름 아래 줄로 내린다 */
+@media (max-width:640px){
+  .plan-item{flex-wrap:wrap;gap:12px}
+  .plan-actions{width:100%;padding-left:36px}
+}
+
+/* 비교표 — 기본 모양은 base.css의 .table */
+#compare-table{margin-bottom:32px}
+.compare-title{font-size:20px;margin:0 0 12px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+.table.compare{width:100%;min-width:320px;border-collapse:collapse;margin:0;table-layout:fixed}
+.table.compare thead th{overflow-wrap:anywhere;line-height:1.4}
+.table.compare thead th:first-child{width:28%}
+.table.compare tbody th{font-weight:600;color:var(--muted);background:#fff}
+
+@media (max-width:640px){
+  .table.compare th,.table.compare td{padding:10px;font-size:13px}
+}
+.table.compare tbody tr:last-child>*{border-bottom:0}
+.result-ok{color:var(--ink);font-weight:700}
+.result-short{color:var(--danger);font-weight:700}
+.table.compare td.is-better{background:var(--selected)}
+.better-badge{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:11px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.compare-note{margin:10px 0 0;font-size:12px;color:var(--muted)}
