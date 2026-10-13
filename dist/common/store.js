@@ -89,14 +89,27 @@ window.FireStore = (function () {
     return Array.isArray(plans) ? plans : [];
   }
 
+  // 겹치지 않는 계획 id를 만든다. 같은 1/1000초에 여러 개를 저장해도 순번과 무작위 글자로 구분되고,
+  // 이미 있는 id와도 한 번 더 비교한다. (예전 형식 'plan-1791860202433'으로 저장된 계획도 그대로 쓸 수 있다)
+  let idSequence = 0;
+  function newPlanId(plans) {
+    let id;
+    do {
+      idSequence += 1;
+      id = 'plan-' + Date.now().toString(36) + '-' + idSequence.toString(36) + Math.random().toString(36).slice(2, 6);
+    } while (plans.some((item) => item.id === id));
+    return id;
+  }
+
   // 작성 중인 계획을 이름을 붙여 저장한다. 저장된 계획을 반환. 최대 20개(오래된 것부터 삭제).
+  // 연달아 여러 번 불러도 id가 겹치지 않는다.
   function savePlan(name) {
+    const plans = listPlans();
     const plan = Object.assign(getDraft(), {
-      id: 'plan-' + Date.now(),
+      id: newPlanId(plans),
       name: String(name || '').trim() || '이름 없는 계획',
       savedAt: new Date().toISOString()
     });
-    const plans = listPlans();
     plans.push(plan);
     write(PLANS_KEY, plans.slice(-MAX_PLANS));
     return clone(plan);
