@@ -1,13 +1,12 @@
-/* 활동 고르기 페이지 전용 스타일 — 담당: 이동연
- * 공통 스타일(색 변수, .card, .button 등)은 ../common/base.css에 있습니다. 거기는 수정하지 말고 여기서 꾸미세요.
- */
-
-/* 활동 카드 목록: 넓은 화면 3줄, 태블릿 2줄, 모바일 1줄 */
+/* 활동 고르기 페이지 전용 스타일 — 담당: 이동연 */
 .activity-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
-
-/* TODO: 활동 카드 모양(.activity-card 등)과 선택됐을 때 모양을 만드세요.
- * 힌트: 선택된 카드는 background:var(--selected); border-color:var(--selected-line);
- */
-
+.category-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.category-filters .active{background:var(--selected);border-color:var(--selected-line)}
+.activity-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;min-height:220px;padding:22px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.activity-icon{font-size:32px;line-height:1}
+.activity-category{color:var(--muted);font-size:13px}
+.activity-name{font-size:20px}
+.activity-description{color:var(--muted);line-height:1.5}
+.activity-cost{margin-top:auto;font-weight:700}
 @media(max-width:1100px){.activity-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:540px){.activity-grid{grid-template-columns:1fr}}

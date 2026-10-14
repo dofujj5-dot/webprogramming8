@@ -8,22 +8,102 @@
 const draft = FireStore.getDraft();
 let selectedIds = draft.activities.slice();
 
-// TODO 1: FireData.activities를 반복하며 #activity-list 안에 활동 카드(<button>)를 만든다.
-//         카드에는 icon, name, description, 비용(costType이 'monthly'면 "월 ○만 원", 'yearly'면 "1년 ○만 원")을 표시한다.
+const activityList = document.querySelector('#activity-list');
+const categoryFilters = document.querySelector('#category-filters');
+const selectionSummary = document.querySelector('#selection-summary');
+const activityError = document.querySelector('#activity-error');
+const nextButton = document.querySelector('#next-button');
 
-// TODO 2: 카드를 누르면 선택/해제한다.
-//         selectedIds에 id를 넣거나 빼고, 카드에 'selected' 클래스와 aria-pressed="true/false"를 바꾼다.
+// 고른 활동 수와 비용 합계를 공통 계산 함수로 구해 요약에 표시한다.
+function renderSelectionSummary() {
+  const costs = FireCalc.activitiesCost(selectedIds);
+  selectionSummary.textContent = `${selectedIds.length}개 선택 · 월 취미비 ${FireCalc.formatMoney(costs.monthly)} · 1년 여행비 ${FireCalc.formatMoney(costs.yearly)}`;
+}
 
-// TODO 3: 선택이 바뀔 때마다 #selection-summary에 선택 개수와 비용을 표시한다.
-//         비용은 FireCalc.activitiesCost(selectedIds) → { monthly, yearly, monthlyAverage } (단위: 만원)
+const activityCards = [];
 
-// TODO 4: #next-button을 누르면
-//         - 하나도 안 골랐으면 #activity-error에 안내 문구를 보여주고 멈춘다.
-//         - 골랐으면 아래처럼 저장한 뒤 '../plan/index.html'로 이동한다.
-//           FireStore.updateDraft({
-//             activities: selectedIds,
-//             budget: FireCalc.budgetFromActivities(selectedIds, draft.budget.essential)
-//           });
+function showCategory(category) {
+  activityCards.forEach(({ card, activity }) => {
+    card.hidden = category !== '전체' && activity.category !== category;
+  });
 
+  categoryFilters.querySelectorAll('button').forEach((button) => {
+    const isActive = button.dataset.category === category;
+    button.classList.toggle('active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+['전체', ...FireData.categories].forEach((category) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'button button-outline button-small';
+  button.textContent = category;
+  button.dataset.category = category;
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => showCategory(category));
+  categoryFilters.append(button);
+});
+
+FireData.activities.forEach((activity) => {
+  const isSelected = selectedIds.includes(activity.id);
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = `activity-card card${isSelected ? ' selected' : ''}`;
+  card.dataset.activityId = activity.id;
+  card.setAttribute('aria-pressed', String(isSelected));
+
+  const costText = activity.cost === 0
+    ? '비용 없음'
+    : `${activity.costType === 'monthly' ? '월' : '1년'} ${FireCalc.formatMoney(activity.cost)}`;
+
+  card.innerHTML = `
+    <span class="activity-icon" aria-hidden="true">${activity.icon}</span>
+    <span class="activity-category">${activity.category}</span>
+    <strong class="activity-name">${activity.name}</strong>
+    <span class="activity-description">${activity.description}</span>
+    <span class="activity-cost">${costText}</span>
+  `;
+
+  card.addEventListener('click', () => {
+    const wasSelected = selectedIds.includes(activity.id);
+
+    if (wasSelected) {
+      selectedIds = selectedIds.filter((id) => id !== activity.id);
+    } else {
+      selectedIds.push(activity.id);
+    }
+
+    const nowSelected = !wasSelected;
+    card.classList.toggle('selected', nowSelected);
+    card.setAttribute('aria-pressed', String(nowSelected));
+    activityError.hidden = true;
+    renderSelectionSummary();
+  });
+
+  activityList.append(card);
+  activityCards.push({ card, activity });
+});
+
+// 하나 이상 골랐으면 선택 내용과 계산된 예산을 저장하고 다음 페이지로 이동한다.
+nextButton.addEventListener('click', () => {
+  if (selectedIds.length === 0) {
+    activityError.textContent = '활동을 1개 이상 골라주세요.';
+    activityError.hidden = false;
+    return;
+  }
+
+  FireStore.updateDraft({
+    activities: selectedIds,
+    budget: FireCalc.budgetFromActivities(selectedIds, draft.budget.essential)
+  });
+  window.location.href = '../plan/index.html';
+});
+
+renderSelectionSummary();
 console.log('[activities] 활동 예시 데이터:', FireData.activities);
 console.log('[activities] 지금 선택된 활동:', selectedIds);
+
+
+
+showCategory('전체');
