@@ -1,10 +1,38 @@
-/* 내 정보 입력 페이지 전용 스타일 — 담당: 이상민
- * 공통 스타일(.field, .input, .error-text, .card 등)은 ../common/base.css에 있습니다. 거기는 수정하지 말고 여기서 꾸미세요.
- */
+/* 내 정보 입력 페이지 전용 스타일 */
 
-/* 왼쪽: 생활비 요약, 오른쪽: 입력 폼. 모바일에서는 위아래로 */
-.plan-layout{display:grid;grid-template-columns:1fr 1.6fr;gap:24px;align-items:start}
+.plan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 24px;
+  align-items: start;
+}
 
-/* TODO: 생활비 요약 카드(#budget-summary)와 폼을 꾸미세요. */
+#finance-form {
+  min-width: 0;
+}
 
-@media(max-width:800px){.plan-layout{grid-template-columns:1fr}}
+#finance-form .input-with-unit .input {
+  min-width: 0;
+}
+
+.pension-fields {
+  min-width: 0;
+  margin: 24px 0 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.pension-fields legend {
+  padding: 0 8px 0 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 생활비 요약 카드 꾸미기는 다음 단계에서 진행 */
+
+@media (max-width: 800px) {
+  .plan-layout {
+    grid-template-columns: 1fr;
+  }
+}
