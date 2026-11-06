@@ -84,9 +84,12 @@ window.FireCalc = (function () {
     const limits = FireData.financeLimits;
     Object.keys(limits).forEach((field) => {
       const rule = limits[field];
-      const value = toNumber(finance[field]);
-      if (Number.isNaN(value) && rule.optional) return; // 선택 항목은 비워도 된다
-      if (Number.isNaN(value)) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주세요.';
+      const raw = finance[field];
+      const empty = raw === null || raw === undefined || raw === '';
+      const value = toNumber(raw);
+      if (empty && rule.optional) return; // 선택 항목은 비워도 된다 (단, 글자 등 잘못 쓴 값은 아래에서 막는다)
+      if (empty) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주세요.';
+      else if (!Number.isFinite(value)) errors[field] = withJosa(rule.label, '은', '는') + ' 숫자로 입력해 주세요.';
       else if (rule.integer && !Number.isInteger(value)) {
         errors[field] = withJosa(rule.label, '은', '는') + ' 1' + rule.unit + ' 단위(정수)로 입력해 주세요.';
       } else if (value < rule.min || value > rule.max) {

@@ -81,6 +81,8 @@ test('입력 검사: 빈칸·범위·나이 순서·소수 나이를 막음', ()
   assert.equal(C.validateFinance({ ...ok, age: 30.5 }).errors.age, '현재 나이는 1세 단위(정수)로 입력해 주세요.');
   assert.equal(C.validateFinance({ ...ok, pensionStartAge: 64.5 }).errors.pensionStartAge, '국민연금 받기 시작하는 나이는 1세 단위(정수)로 입력해 주세요.');
   assert.equal(C.validateFinance({ ...ok, pensionMonthly: '', pensionStartAge: '' }).ok, true, '국민연금은 비워도 됨');
+  assert.equal(C.validateFinance({ ...ok, pensionMonthly: 'abc' }).errors.pensionMonthly, '국민연금 예상 월 수령액은 숫자로 입력해 주세요.', '선택 칸이라도 잘못 쓴 값은 막음');
+  assert.equal(C.validateFinance({ ...ok, age: NaN }).errors.age, '현재 나이는 숫자로 입력해 주세요.');
   assert.equal(C.simulate(plan({ age: 30.5 })).ok, false, '소수 나이는 계산하지 않음');
 });
 
