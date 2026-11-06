@@ -53,15 +53,15 @@ window.FireData = Object.freeze({
   // 미리보기·테스트·시연용 예시 재정 정보. 결과 페이지의 '예시 값으로 미리보기' 버튼이 사용합니다.
   sampleFinance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90, returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 },
 
-  // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다. optional: true면 비워도 됨.
+  // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다. optional: true면 비워도 됨, integer: true면 정수만.
   financeLimits: {
-    age: { min: 15, max: 80, label: '현재 나이', unit: '세' },
+    age: { min: 15, max: 80, label: '현재 나이', unit: '세', integer: true },
     assets: { min: 0, max: 1000000, label: '현재 자산', unit: '만원' },
     monthlySaving: { min: 0, max: 10000, label: '월 저축액', unit: '만원' },
-    retireAge: { min: 16, max: 100, label: '희망 은퇴 나이', unit: '세' },
-    endAge: { min: 50, max: 110, label: '계획 종료 나이', unit: '세' },
+    retireAge: { min: 16, max: 100, label: '희망 은퇴 나이', unit: '세', integer: true },
+    endAge: { min: 50, max: 110, label: '계획 종료 나이', unit: '세', integer: true },
     returnRate: { min: -5, max: 10, label: '예상 실질 수익률', unit: '%' },
     pensionMonthly: { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true },
-    pensionStartAge: { min: 60, max: 70, label: '국민연금 받기 시작하는 나이', unit: '세', optional: true }
+    pensionStartAge: { min: 60, max: 70, label: '국민연금 받기 시작하는 나이', unit: '세', optional: true, integer: true }
   }
 });

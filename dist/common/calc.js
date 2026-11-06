@@ -87,7 +87,9 @@ window.FireCalc = (function () {
       const value = toNumber(finance[field]);
       if (Number.isNaN(value) && rule.optional) return; // 선택 항목은 비워도 된다
       if (Number.isNaN(value)) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주세요.';
-      else if (value < rule.min || value > rule.max) {
+      else if (rule.integer && !Number.isInteger(value)) {
+        errors[field] = withJosa(rule.label, '은', '는') + ' 1' + rule.unit + ' 단위(정수)로 입력해 주세요.';
+      } else if (value < rule.min || value > rule.max) {
         errors[field] = withJosa(rule.label, '은', '는') + ' ' + rule.min.toLocaleString('ko-KR') + '~'
           + rule.max.toLocaleString('ko-KR') + rule.unit + ' 사이로 입력해 주세요.';
       }

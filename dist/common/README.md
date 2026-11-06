@@ -70,6 +70,7 @@ FireData.sampleFinance   // 미리보기·테스트용 예시 값
 FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나이', unit: '세' }
 FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true }
 // optional: true인 칸(국민연금 2개)은 비워도 됩니다. 비우면 연금 0원, 시작 나이 65세로 계산.
+// integer: true인 칸(나이 4개)은 정수만 받습니다. 30.5처럼 입력하면 입력 검사에서 막습니다.
 ```
 
 ## 4. FireStore — 페이지 사이 데이터 전달
@@ -152,6 +153,7 @@ const result = FireCalc.simulate(FireStore.getDraft());
 - 자산이 0 아래로 내려가면 0으로 두고 그때 나이를 `depletedAge`로 기록합니다. 나중에 연금으로 다시 늘어나도 '중간에 바닥남'으로 봅니다.
 - 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 집 구입 같은 큰 지출, 해마다 달라지는 수익률. 결과 화면의 '이렇게 계산했어요'에 그대로 안내합니다.
 - 계산 가정 문장은 `FireCalc.ASSUMPTIONS`(공통 5개) + 국민연금 입력 여부에 따른 1개입니다.
+- 검증: `node tests/calc.test.js` — 손계산·복리 공식과 결과를 비교하고 입력 검사를 확인합니다 (설치할 것 없음).
 
 ## 6. 공통 CSS 클래스 (base.css)
 
