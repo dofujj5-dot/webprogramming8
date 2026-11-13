@@ -34,6 +34,33 @@ function defaultPlanName() {
   return lifestyleName() + ' · ' + plan.finance.retireAge + '세 은퇴';
 }
 
+// ---------- 수익률이 낮을 때 (보수적인 경우) 계산 도우미 ----------
+const LOWER_BY = 1; // 입력한 실질 수익률보다 몇 %p 낮춰 볼지
+
+// 입력한 수익률보다 LOWER_BY만큼 낮은 수익률. 입력 범위의 최솟값(-5%) 아래로는 내리지 않는다.
+function lowerRate() {
+  const min = FireData.financeLimits.returnRate.min;
+  return Math.max(min, Math.round((Number(plan.finance.returnRate) - LOWER_BY) * 100) / 100);
+}
+
+// 실제로 낮춘 폭. 보통 LOWER_BY와 같고, 최솟값에 걸리면 그보다 작다 (예: -4.5% → -5%면 0.5).
+function lowerBy() {
+  return Math.round((Number(plan.finance.returnRate) - lowerRate()) * 100) / 100;
+}
+
+function canLower() {
+  return lowerRate() < Number(plan.finance.returnRate);
+}
+
+// 같은 계획에서 실질 수익률만 바꾼 복사본 (계산은 FireCalc.simulate 그대로)
+function lowerPlan() {
+  return Object.assign({}, plan, { finance: Object.assign({}, plan.finance, { returnRate: lowerRate() }) });
+}
+
+function lowerResult() {
+  return canLower() ? FireCalc.simulate(lowerPlan()) : null;
+}
+
 // ---------- 정보 부족 화면 ----------
 function showEmpty(errors) {
   const labels = Object.keys(errors).map((field) => FireData.financeLimits[field].label);
@@ -119,7 +146,7 @@ function niceScale(maxValue) {
 
 let chartState = null; // 마우스 위치 → 나이 계산에 필요한 값
 
-function renderChart(result) {
+function renderChart(result, lower) {
   const box = document.getElementById('result-chart');
   const width = Math.max(box.clientWidth, 280);
   const height = width < 560 ? 240 : 320;
@@ -160,6 +187,13 @@ function renderChart(result) {
   root.append(svg('path', { d: area(saving), class: 'area-saving' }));
   root.append(svg('path', { d: area(retired), class: 'area-retired' }));
   root.append(svg('polyline', { points: data.map((d) => x(d.age) + ',' + y(d.assets)).join(' '), class: 'asset-line' }));
+  // 수익률이 1%p 낮을 때의 자산 (점선). 수익률이 낮으면 자산이 더 많아지지 않으므로 같은 눈금 안에 들어간다.
+  if (lower) {
+    root.append(svg('polyline', { points: lower.yearly.map((d) => x(d.age) + ',' + y(d.assets)).join(' '), class: 'lower-line' }));
+  }
+  const legend = document.getElementById('legend-lower');
+  legend.hidden = !lower;
+  if (lower) legend.lastChild.textContent = '수익률 ' + lowerBy() + '%p 낮을 때';
 
   // 은퇴 나이 세로선
   root.append(svg('line', { x1: x(retireAge), x2: x(retireAge), y1: pad.top, y2: y(0), class: 'retire-line' }));
@@ -193,12 +227,12 @@ function renderChart(result) {
   root.append(guide, dot);
 
   box.replaceChildren(root);
-  chartState = { data, startAge, endAge, x, y, pad, width, guide, dot, root };
+  chartState = { data, lowerData: lower ? lower.yearly : null, startAge, endAge, x, y, pad, width, guide, dot, root };
 }
 
 function showTooltip(event) {
   if (!chartState) return;
-  const { data, startAge, endAge, x, y, pad, width, guide, dot, root } = chartState;
+  const { data, lowerData, startAge, endAge, x, y, pad, width, guide, dot, root } = chartState;
   const rect = root.getBoundingClientRect();
   const px = event.clientX - rect.left;
   const ratio = Math.min(Math.max((px - pad.left) / (width - pad.left - pad.right), 0), 1);
@@ -212,7 +246,9 @@ function showTooltip(event) {
   guide.setAttribute('visibility', 'visible');
   dot.setAttribute('visibility', 'visible');
   const tip = document.getElementById('chart-tooltip');
-  tip.textContent = age + '세 · ' + money(point.assets) + (point.phase === 'retired' ? ' (은퇴 후)' : ' (저축 중)');
+  const lowerPoint = lowerData && lowerData.find((d) => d.age === age);
+  tip.textContent = age + '세 · ' + money(point.assets) + (point.phase === 'retired' ? ' (은퇴 후)' : ' (저축 중)') +
+    (lowerPoint ? ' · ' + lowerBy() + '%p 낮으면 ' + money(lowerPoint.assets) : '');
   tip.hidden = false;
   const left = Math.min(Math.max(x(age), 70), width - 70);
   tip.style.left = left + 'px';
@@ -227,17 +263,73 @@ function hideTooltip() {
 }
 
 // ---------- 표로 보기 (5살 간격 + 은퇴 나이 + 마지막 나이) ----------
-function renderTable(result) {
+function renderTable(result, lower) {
   const retireAge = Number(plan.finance.retireAge);
   const last = result.yearly[result.yearly.length - 1].age;
   const rows = result.yearly.filter((d) => d.age % 5 === 0 || d.age === retireAge || d.age === last || d === result.yearly[0]);
+  const lowerAssets = (age) => money(lower.yearly.find((d) => d.age === age).assets);
   const table = document.getElementById('yearly-table');
   table.replaceChildren(
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '나이'), el('th', { scope: 'col' }, '자산'), el('th', { scope: 'col' }, '구간'))),
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '나이'), el('th', { scope: 'col' }, '자산'),
+      ...(lower ? [el('th', { scope: 'col' }, '수익률 ' + lowerBy() + '%p 낮을 때')] : []), el('th', { scope: 'col' }, '구간'))),
     el('tbody', {}, ...rows.map((d) => el('tr', d.age === retireAge ? { class: 'is-retire' } : {},
       el('td', {}, d.age + '세' + (d.age === retireAge ? ' (은퇴)' : '')),
       el('td', {}, money(d.assets)),
+      ...(lower ? [el('td', {}, lowerAssets(d.age))] : []),
       el('td', {}, d.phase === 'retired' ? '은퇴 후' : '저축 중')))));
+}
+
+// ---------- 수익률이 낮아도 괜찮을까요? ----------
+function lastsText(result) {
+  return result.lastsUntilEnd ? plan.finance.endAge + '세까지 유지' : result.depletedAge + '세에 소진';
+}
+
+function renderLowerReturn(result, lower) {
+  const f = plan.finance;
+  const desc = document.getElementById('lower-desc');
+  const table = document.getElementById('lower-table');
+  const verdict = document.getElementById('lower-verdict');
+  table.hidden = !lower;
+  verdict.hidden = !lower;
+  if (!lower) {
+    desc.textContent = '입력한 실질 수익률이 이미 가장 낮은 값(' + FireData.financeLimits.returnRate.min + '%)이라 더 낮춰서 계산하지 않았어요.';
+    return;
+  }
+
+  const rate = lowerRate();
+  desc.textContent = '실제 수익률은 해마다 오르내리고 손실이 나는 해도 있어요. 입력한 실질 수익률 ' + f.returnRate + '%보다 ' +
+    lowerBy() + '%p 낮은 ' + rate + '%로도 계산해 봤어요. 그래프의 점선이 이 경우예요.';
+
+  const rows = [
+    ['은퇴 시점 자산 (' + f.retireAge + '세)', money(result.assetsAtRetire), money(lower.assetsAtRetire)],
+    ['자산 유지', lastsText(result), lastsText(lower), !result.lastsUntilEnd, !lower.lastsUntilEnd],
+    [f.endAge + '세 자산', money(result.finalAssets), money(lower.finalAssets)],
+    ['가장 빠른 은퇴 나이', earliest ? earliest + '세' : '계산 범위 내 미충족', lowerEarliest ? lowerEarliest + '세' : '계산 범위 내 미충족']
+  ];
+  table.replaceChildren(
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '항목'),
+      el('th', { scope: 'col' }, '입력한 가정 (' + f.returnRate + '%)'),
+      el('th', { scope: 'col' }, lowerBy() + '%p 낮게 (' + rate + '%)'))),
+    el('tbody', {}, ...rows.map(([label, mine, low, mineWarn, lowWarn]) => el('tr', {},
+      el('th', { scope: 'row' }, label),
+      el('td', mineWarn ? { class: 'is-warn' } : {}, mine),
+      el('td', lowWarn ? { class: 'is-warn' } : {}, low)))));
+
+  // 한 줄 정리
+  let text;
+  if (lower.lastsUntilEnd) {
+    text = '수익률이 ' + lowerBy() + '%p 낮아도 ' + f.endAge + '세까지 자산이 유지돼요.';
+  } else if (result.lastsUntilEnd) {
+    text = '수익률이 ' + lowerBy() + '%p 낮으면 ' + lower.depletedAge + '세에 자산이 바닥나요. ' + (lowerEarliest
+      ? lowerEarliest + '세에 은퇴하면 수익률이 낮아도 ' + f.endAge + '세까지 유지돼요.'
+      : '생활비를 줄이거나 월 저축액을 늘려 여유를 두면 좋아요.');
+  } else {
+    const sooner = result.depletedAge - lower.depletedAge;
+    text = '수익률이 ' + lowerBy() + '%p 낮으면 자산이 ' + lower.depletedAge + '세에 바닥나요' +
+      (sooner > 0 ? ' (' + sooner + '년 더 빨리).' : '.');
+  }
+  verdict.textContent = text;
+  verdict.classList.toggle('is-warn', !lower.lastsUntilEnd);
 }
 
 // ---------- 내 계획 요약 ----------
@@ -329,13 +421,16 @@ function setupSaveForm() {
 
 // ---------- 화면 전체 그리기 ----------
 let earliest = null;
+let lowerEarliest = null; // 수익률이 낮을 때의 가장 빠른 은퇴 나이
 
 function render() {
   const result = FireCalc.simulate(plan);
+  const lower = lowerResult();
   renderVerdict(result, earliest);
   renderStats(result, earliest);
-  renderChart(result);
-  renderTable(result);
+  renderChart(result, lower);
+  renderTable(result, lower);
+  renderLowerReturn(result, lower);
   renderSummary(result);
   renderAssumptions(result);
   updateRetireOutput();
@@ -347,6 +442,7 @@ function start() {
   document.getElementById('result-empty').hidden = true;
   document.getElementById('result-content').hidden = false;
   earliest = FireCalc.findEarliestRetireAge(plan); // 은퇴 나이와 상관없으므로 한 번만 계산
+  lowerEarliest = canLower() ? FireCalc.findEarliestRetireAge(lowerPlan()) : null;
   setupRetireSlider();
   setupSaveForm();
   render();
@@ -357,7 +453,7 @@ function start() {
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => renderChart(FireCalc.simulate(plan)), 150);
+    resizeTimer = setTimeout(() => renderChart(FireCalc.simulate(plan), lowerResult()), 150);
   });
 }
 

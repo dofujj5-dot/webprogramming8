@@ -59,6 +59,7 @@
               <ul class="chart-legend" aria-hidden="true">
                 <li><span class="legend-swatch saving"></span>은퇴 전 (저축)</li>
                 <li><span class="legend-swatch retired"></span>은퇴 후 (생활비 사용)</li>
+                <li id="legend-lower"><span class="legend-swatch lower"></span>수익률 1%p 낮을 때</li>
               </ul>
             </div>
             <div class="chart-wrap">
@@ -69,6 +70,14 @@
               <summary>표로 보기</summary>
               <div class="table-scroll"><table class="table" id="yearly-table"></table></div>
             </details>
+          </section>
+
+          <!-- 수익률이 낮아지면? (보수적인 경우) -->
+          <section class="card lower-card" aria-labelledby="lower-title">
+            <h2 id="lower-title" class="card-title">수익률이 낮아도 괜찮을까요?</h2>
+            <p class="card-desc" id="lower-desc"></p>
+            <div class="table-scroll"><table class="table lower-table" id="lower-table"></table></div>
+            <p class="lower-verdict" id="lower-verdict" aria-live="polite"></p>
           </section>
 
           <div class="result-grid">
