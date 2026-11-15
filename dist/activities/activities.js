@@ -17,6 +17,12 @@ const nextButton = document.querySelector('#next-button');
 // 고른 활동 수와 비용 합계를 공통 계산 함수로 구해 요약에 표시한다.
 function renderSelectionSummary() {
   const costs = FireCalc.activitiesCost(selectedIds);
+
+  if (selectedIds.length === 0) {
+    selectionSummary.textContent = '아직 고른 활동이 없어요.';
+    return;
+  }
+
   selectionSummary.textContent = `${selectedIds.length}개 선택 · 월 취미비 ${FireCalc.formatMoney(costs.monthly)} · 1년 여행비 ${FireCalc.formatMoney(costs.yearly)}`;
 }
 
@@ -101,9 +107,4 @@ nextButton.addEventListener('click', () => {
 });
 
 renderSelectionSummary();
-console.log('[activities] 활동 예시 데이터:', FireData.activities);
-console.log('[activities] 지금 선택된 활동:', selectedIds);
-
-
-
 showCategory('전체');
