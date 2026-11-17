@@ -401,6 +401,28 @@ function updateRetireOutput() {
   }
 }
 
+// ---------- 기본 생활비 슬라이더 (홈의 '주거 · 식비 · 교통'과 같은 값) ----------
+function setupEssentialSlider() {
+  const slider = document.getElementById('essential');
+  slider.value = plan.budget.essential;
+  slider.addEventListener('input', () => {
+    plan.budget.essential = Number(slider.value);
+    FireStore.updateDraft({ budget: { essential: plan.budget.essential } });
+    updateEarliest(); // 생활비가 바뀌면 가장 빠른 은퇴 나이도 달라진다
+    render();
+  });
+}
+
+function updateEssentialOutput(result) {
+  const slider = document.getElementById('essential');
+  const text = '월 ' + money(plan.budget.essential);
+  document.getElementById('essential-value').textContent = text;
+  slider.style.setProperty('--progress', ((plan.budget.essential - slider.min) / (slider.max - slider.min) * 100) + '%');
+  slider.setAttribute('aria-valuetext', text);
+  document.getElementById('essential-note').textContent =
+    '취미·여가와 여행비를 더한 월평균 생활비는 ' + money(result.monthlyCost) + '이에요.';
+}
+
 // ---------- 계획 저장 ----------
 function setupSaveForm() {
   const input = document.getElementById('plan-name');
@@ -423,6 +445,12 @@ function setupSaveForm() {
 let earliest = null;
 let lowerEarliest = null; // 수익률이 낮을 때의 가장 빠른 은퇴 나이
 
+// 가장 빠른 은퇴 나이는 은퇴 나이와 상관없으므로 처음과 생활비를 바꿀 때만 계산한다.
+function updateEarliest() {
+  earliest = FireCalc.findEarliestRetireAge(plan);
+  lowerEarliest = canLower() ? FireCalc.findEarliestRetireAge(lowerPlan()) : null;
+}
+
 function render() {
   const result = FireCalc.simulate(plan);
   const lower = lowerResult();
@@ -434,6 +462,7 @@ function render() {
   renderSummary(result);
   renderAssumptions(result);
   updateRetireOutput();
+  updateEssentialOutput(result);
   if (!nameEdited) document.getElementById('plan-name').value = defaultPlanName();
 }
 
@@ -441,9 +470,9 @@ function render() {
 function start() {
   document.getElementById('result-empty').hidden = true;
   document.getElementById('result-content').hidden = false;
-  earliest = FireCalc.findEarliestRetireAge(plan); // 은퇴 나이와 상관없으므로 한 번만 계산
-  lowerEarliest = canLower() ? FireCalc.findEarliestRetireAge(lowerPlan()) : null;
+  updateEarliest();
   setupRetireSlider();
+  setupEssentialSlider();
   setupSaveForm();
   render();
 

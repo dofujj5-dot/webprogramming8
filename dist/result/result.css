@@ -67,6 +67,8 @@
 .retire-control label{color:var(--muted)}
 .retire-control output{font-size:28px;font-weight:720;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
 .range-ends{display:flex;justify-content:space-between;font-size:12px;color:#939b92;margin-top:6px}
+.essential-control{margin-top:24px}
+.essential-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
 .summary-life{margin:0 0 12px;font-size:14px;color:var(--muted)}
 .summary-life strong{color:var(--ink);margin-left:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}

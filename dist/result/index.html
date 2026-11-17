@@ -81,16 +81,24 @@
           </section>
 
           <div class="result-grid">
-            <!-- 은퇴 나이 바꿔보기 -->
+            <!-- 은퇴 나이·생활비 바꿔보기 -->
             <section class="card" aria-labelledby="retire-title">
-              <h2 id="retire-title" class="card-title">은퇴 나이 바꿔보기</h2>
-              <p class="card-desc">은퇴 나이를 움직이면 결과가 바로 다시 계산돼요. 바꾼 나이는 지금 계획에 반영돼요.</p>
+              <h2 id="retire-title" class="card-title">은퇴 나이·생활비 바꿔보기</h2>
+              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 바꾼 값은 지금 계획에 반영돼요.</p>
               <div class="retire-control">
                 <label for="retire-age">희망 은퇴 나이</label>
                 <output id="retire-age-value" for="retire-age"></output>
               </div>
               <input type="range" id="retire-age" step="1">
               <div class="range-ends"><span id="retire-min"></span><span id="retire-max"></span></div>
+              <!-- 홈의 '주거 · 식비 · 교통' 슬라이더와 같은 범위 -->
+              <div class="retire-control essential-control">
+                <label for="essential">기본 생활비 (주거·식비·교통)</label>
+                <output id="essential-value" for="essential"></output>
+              </div>
+              <input type="range" id="essential" min="50" max="400" step="10">
+              <div class="range-ends"><span>월 50만 원</span><span>월 400만 원</span></div>
+              <p class="essential-note" id="essential-note"></p>
               <div class="retire-hint">
                 <p id="retire-hint-text"></p>
                 <button type="button" class="button button-small button-outline" id="retire-earliest" hidden></button>
