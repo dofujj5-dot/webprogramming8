@@ -302,18 +302,11 @@ const SAMPLE_PLANS = [
 
 // FireStore.savePlan()은 '지금 작성 중인 계획(draft)'을 저장하므로,
 // 예시마다 draft를 잠깐 바꿔 저장하고 끝나면 원래 draft로 되돌린다.
+// (공통 저장 함수가 계획 id를 겹치지 않게 만들어 주므로 연달아 바로 저장해도 된다.)
 function addSamplePlans() {
   const originalDraft = FireStore.getDraft();
-  let index = 0;
 
-  function saveNext() {
-    if (index >= SAMPLE_PLANS.length) {
-      FireStore.updateDraft(originalDraft);
-      renderPlanList();
-      return;
-    }
-
-    const sample = SAMPLE_PLANS[index];
+  SAMPLE_PLANS.forEach(function (sample) {
     const lifestyle = FireData.lifestyles[sample.lifestyle];
     FireStore.updateDraft({
       lifestyle: sample.lifestyle,
@@ -322,14 +315,10 @@ function addSamplePlans() {
       finance: Object.assign({}, FireData.sampleFinance, { monthlySaving: 300, retireAge: sample.retireAge })
     });
     FireStore.savePlan(sample.name);
-    index += 1;
+  });
 
-    // 계획 id가 저장한 시각(1/1000초)으로 만들어져서, 한꺼번에 저장하면 id가 겹칠 수 있다.
-    // 그래서 하나 저장할 때마다 아주 잠깐(10ms) 쉬었다가 다음 것을 저장한다.
-    setTimeout(saveNext, 10);
-  }
-
-  saveNext();
+  FireStore.updateDraft(originalDraft);
+  renderPlanList();
 }
 
 // TODO 4 (완료): [삭제]·[불러오기] 버튼
