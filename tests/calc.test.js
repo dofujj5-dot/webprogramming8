@@ -101,4 +101,34 @@ test('저장: 연달아 저장해도 id가 겹치지 않고, 최대 20개', () =
   assert.equal(S.loadPlanToDraft(ids[24]).finance.age, 30);
 });
 
+test('직접 추가한 활동: 비용 합계·생활비 반영, 입력 검사, 저장·불러오기', () => {
+  const custom = [{ id: 'custom-a', name: '캠핑', category: '직접 추가', icon: '✏️', costType: 'yearly', cost: 150, description: '' },
+    { id: 'custom-b', name: '수영', category: '직접 추가', icon: '✏️', costType: 'monthly', cost: 7, description: '' }];
+  assert.equal(C.findActivity('custom-a'), null); // 목록을 넘기지 않으면 예시 활동에서만 찾는다
+  assert.equal(C.findActivity('custom-a', custom).name, '캠핑');
+  assert.deepEqual({ ...C.activitiesCost(['cafe', 'custom-a', 'custom-b'], custom) }, { monthly: 15, yearly: 150, monthlyAverage: 27.5 });
+  assert.deepEqual({ ...C.budgetFromActivities(['cafe', 'custom-a'], 160, custom) }, { essential: 160, hobby: 8, travel: 150 });
+
+  const ok = (a, list = custom) => C.validateCustomActivity(a, list);
+  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: '0' }).ok, true);
+  assert.equal(ok({ name: '  ', costType: 'monthly', cost: 5 }).errors.name, '활동 이름을 입력해 주세요.');
+  assert.equal(ok({ name: '가'.repeat(21), costType: 'monthly', cost: 5 }).errors.name, '활동 이름은 20자까지 쓸 수 있어요.');
+  assert.equal(ok({ name: '동네 카페', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있어요.');
+  assert.equal(ok({ name: '캠핑', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있어요.');
+  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: '' }).errors.cost, '비용을 입력해 주세요. 돈이 들지 않으면 0을 입력해요.');
+  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: 301 }).errors.cost, '한 달 비용은 0~300만 원 사이로 입력해 주세요.');
+  assert.equal(ok({ name: '서핑', costType: 'yearly', cost: 3000 }).ok, true);
+  assert.equal(ok({ name: '서핑', costType: 'yearly', cost: -1 }).errors.cost, '1년 비용은 0~3,000만 원 사이로 입력해 주세요.');
+  assert.equal(ok({ name: '서핑', costType: 'daily', cost: 1 }).errors.costType, '한 달 비용인지 1년 비용인지 골라 주세요.');
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: 'c' + i, name: '활동' + i }));
+  assert.match(ok({ name: '서핑', costType: 'monthly', cost: 1 }, ten).errors.count, /10개까지/);
+
+  S.resetDraft();
+  assert.deepEqual([...S.getDraft().customActivities], []);
+  S.updateDraft({ activities: ['custom-a'], customActivities: custom });
+  const saved = S.savePlan('직접 추가 계획');
+  S.resetDraft();
+  assert.equal(S.loadPlanToDraft(saved.id).customActivities[1].name, '수영');
+});
+
 console.log(`\n${passed}개 통과${process.exitCode ? ' (실패 있음)' : ''}`);

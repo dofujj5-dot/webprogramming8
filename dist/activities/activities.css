@@ -8,5 +8,23 @@
 .activity-name{font-size:20px}
 .activity-description{color:var(--muted);line-height:1.5}
 .activity-cost{margin-top:auto;font-weight:700}
+
+/* 직접 추가 (11/20, 이도훈) */
+.custom-item{position:relative}
+.custom-item .activity-card{height:100%}
+.custom-remove{position:absolute;top:16px;right:16px}
+.custom-form{margin-bottom:24px}
+.custom-title{font-size:20px;letter-spacing:-.5px;margin:0 0 6px}
+.custom-desc{color:var(--muted);font-size:14px;margin:0 0 18px}
+.custom-fields{display:grid;grid-template-columns:2fr 1fr 1.3fr auto;gap:0 14px;align-items:start}
+.custom-fields .field{margin-bottom:0}
+.custom-add{margin-top:30px;min-height:48px;padding-top:0;padding-bottom:0}
+.custom-status{margin:12px 0 0;font-size:14px;color:var(--accent)}
+.custom-status:empty{display:none}
+.custom-status.is-error{color:var(--danger)}
 @media(max-width:1100px){.activity-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.custom-fields{grid-template-columns:1fr 1fr;gap:14px}
+.custom-name-field,.custom-add{grid-column:1/-1}
+.custom-add{margin-top:0}
+}
 @media(max-width:540px){.activity-grid{grid-template-columns:1fr}}

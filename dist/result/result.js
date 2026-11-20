@@ -339,7 +339,7 @@ function renderSummary(result) {
   document.getElementById('summary-lifestyle').textContent = lifestyleName();
 
   const chips = document.getElementById('summary-activities');
-  const activities = plan.activities.map((id) => FireCalc.findActivity(id)).filter(Boolean);
+  const activities = plan.activities.map((id) => FireCalc.findActivity(id, plan.customActivities)).filter(Boolean);
   chips.replaceChildren(...(activities.length
     ? activities.map((a) => el('span', { class: 'chip' }, a.icon + ' ' + a.name))
     : [el('span', { class: 'chip is-empty' }, '고른 활동 없음')]));

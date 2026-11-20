@@ -33,6 +33,36 @@
         <!-- activities.js에서 활동 카드들을 만들어 넣습니다. -->
         <div id="activity-list" class="activity-grid"></div>
 
+        <!-- 목록에 없는 활동은 직접 추가합니다. 추가한 활동은 위 목록에 카드로 붙고 바로 선택됩니다. -->
+        <form id="custom-form" class="card custom-form" novalidate>
+          <h2 class="custom-title">하고 싶은 활동이 없나요? 직접 추가해 보세요</h2>
+          <p class="custom-desc">이름과 예상 비용을 적으면 카드로 추가되고 바로 선택돼요. 비용은 지금 돈 가치로 적어요. 한 달 비용은 월 취미비에, 1년 비용은 1년 여행비에 더해 계산해요.</p>
+          <div class="custom-fields">
+            <div class="field custom-name-field">
+              <label for="custom-name">활동 이름</label>
+              <input class="input" id="custom-name" maxlength="20" autocomplete="off" placeholder="예: 캠핑" aria-describedby="custom-name-error">
+              <p id="custom-name-error" class="error-text" hidden></p>
+            </div>
+            <div class="field">
+              <label for="custom-cycle">비용 주기</label>
+              <select class="input" id="custom-cycle">
+                <option value="monthly">한 달</option>
+                <option value="yearly">1년</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="custom-cost">예상 비용</label>
+              <div class="input-with-unit">
+                <input class="input" id="custom-cost" type="number" min="0" step="any" inputmode="decimal" aria-describedby="custom-cost-error">
+                <span>만원</span>
+              </div>
+              <p id="custom-cost-error" class="error-text" hidden></p>
+            </div>
+            <button type="submit" class="button button-dark custom-add">추가</button>
+          </div>
+          <p id="custom-status" class="custom-status" aria-live="polite"></p>
+        </form>
+
         <div id="selection-summary" class="card" aria-live="polite">아직 고른 활동이 없어요.</div>
 
         <p id="activity-error" class="error-text" hidden></p>

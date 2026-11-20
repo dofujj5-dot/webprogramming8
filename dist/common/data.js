@@ -63,5 +63,12 @@ window.FireData = Object.freeze({
     returnRate: { min: -5, max: 10, label: '예상 실질 수익률', unit: '%' },
     pensionMonthly: { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true },
     pensionStartAge: { min: 60, max: 70, label: '국민연금 받기 시작하는 나이', unit: '세', optional: true, integer: true }
+  },
+
+  // 활동 고르기에서 사용자가 직접 추가하는 활동의 입력 허용 범위. 금액은 만원(월 또는 1년).
+  customActivityLimits: {
+    nameMaxLength: 20,
+    maxCount: 10,
+    cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } }
   }
 });

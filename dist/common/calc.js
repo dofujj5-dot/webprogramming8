@@ -54,16 +54,19 @@ window.FireCalc = (function () {
     return annualCost(budget) / 12;
   }
 
-  function findActivity(id) {
-    return FireData.activities.find((activity) => activity.id === id) || null;
+  // 직접 추가한 활동은 FireData.activities에 없으므로, 그 목록(draft.customActivities)을 함께 넘기면 거기서도 찾는다.
+  function findActivity(id, customActivities) {
+    return FireData.activities.find((activity) => activity.id === id) ||
+      (customActivities || []).find((activity) => activity.id === id) || null;
   }
 
   // 고른 활동들의 비용 합계. monthly: 월 비용 합, yearly: 연 비용 합, monthlyAverage: 둘을 합친 월평균.
-  function activitiesCost(activityIds) {
+  // customActivities: 직접 추가한 활동 목록 (선택)
+  function activitiesCost(activityIds, customActivities) {
     let monthly = 0;
     let yearly = 0;
     activityIds.forEach((id) => {
-      const activity = findActivity(id);
+      const activity = findActivity(id, customActivities);
       if (!activity) return;
       if (activity.costType === 'yearly') yearly += activity.cost;
       else monthly += activity.cost;
@@ -73,9 +76,36 @@ window.FireCalc = (function () {
 
   // 고른 활동으로 생활비를 다시 만든다. 기본 생활비는 그대로 두고,
   // 취미비 = 월 단위 활동 합계, 여행비 = 연 단위 활동 합계로 바꾼다.
-  function budgetFromActivities(activityIds, essential) {
-    const cost = activitiesCost(activityIds);
+  function budgetFromActivities(activityIds, essential, customActivities) {
+    const cost = activitiesCost(activityIds, customActivities);
     return { essential, hobby: cost.monthly, travel: cost.yearly };
+  }
+
+  // 직접 추가하는 활동 입력 검사. activity: { name, costType: 'monthly' | 'yearly', cost }
+  // customActivities: 이미 추가한 활동 목록 (개수·이름 겹침 확인용)
+  // 반환: { ok: true/false, errors: { count, name, costType, cost 중 해당 칸: '오류 문구' } }
+  function validateCustomActivity(activity, customActivities) {
+    const errors = {};
+    const limits = FireData.customActivityLimits;
+    const existing = customActivities || [];
+    const name = String(activity.name || '').trim();
+    if (existing.length >= limits.maxCount) {
+      errors.count = '직접 추가한 활동은 ' + limits.maxCount + '개까지 만들 수 있어요. 안 쓰는 활동을 먼저 지워 주세요.';
+    }
+    if (!name) errors.name = '활동 이름을 입력해 주세요.';
+    else if (name.length > limits.nameMaxLength) errors.name = '활동 이름은 ' + limits.nameMaxLength + '자까지 쓸 수 있어요.';
+    else if (FireData.activities.concat(existing).some((item) => item.name === name)) errors.name = '같은 이름의 활동이 이미 있어요.';
+
+    const range = limits.cost[activity.costType];
+    const cost = toNumber(activity.cost);
+    if (!range) errors.costType = '한 달 비용인지 1년 비용인지 골라 주세요.';
+    else if (activity.cost === null || activity.cost === undefined || activity.cost === '') errors.cost = '비용을 입력해 주세요. 돈이 들지 않으면 0을 입력해요.';
+    else if (!Number.isFinite(cost)) errors.cost = '비용은 숫자로 입력해 주세요.';
+    else if (cost < range.min || cost > range.max) {
+      errors.cost = (activity.costType === 'monthly' ? '한 달' : '1년') + ' 비용은 ' + range.min.toLocaleString('ko-KR') + '~'
+        + range.max.toLocaleString('ko-KR') + '만 원 사이로 입력해 주세요.';
+    }
+    return { ok: Object.keys(errors).length === 0, errors };
   }
 
   // 재정 정보 입력 검사. 반환: { ok: true/false, errors: { 필드이름: '오류 문구' } }
@@ -210,6 +240,7 @@ window.FireCalc = (function () {
     findActivity,
     activitiesCost,
     budgetFromActivities,
+    validateCustomActivity,
     validateFinance,
     simulate,
     findEarliestRetireAge,

@@ -71,6 +71,8 @@ FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나
 FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true }
 // optional: true인 칸(국민연금 2개)은 비워도 됩니다. 비우면 연금 0원, 시작 나이 65세로 계산.
 // integer: true인 칸(나이 4개)은 정수만 받습니다. 30.5처럼 입력하면 입력 검사에서 막습니다.
+FireData.customActivityLimits  // 직접 추가하는 활동의 입력 범위
+// { nameMaxLength: 20, maxCount: 10, cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } } }
 ```
 
 ## 4. FireStore — 페이지 사이 데이터 전달
@@ -82,7 +84,10 @@ FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연�
 ```js
 {
   lifestyle: 'slow',
-  activities: ['walk', 'cafe'],
+  activities: ['walk', 'cafe', 'custom-…'],   // 직접 추가한 활동의 id도 들어감
+  customActivities: [                          // 직접 추가한 활동 (고르지 않은 것도 보관). 기본값 []
+    { id: 'custom-…', name: '캠핑', category: '직접 추가', icon: '✏️', costType: 'yearly', cost: 150, description: '내가 직접 추가한 활동' }
+  ],
   budget: { essential: 160, hobby: 20, travel: 240 },
   finance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
              returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
@@ -111,9 +116,10 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 |---|---|
 | `FireCalc.annualCost(budget)` | 1년 생활비 = (essential + hobby) × 12 + travel |
 | `FireCalc.monthlyCost(budget)` | 월평균 생활비 = 1년 생활비 ÷ 12 |
-| `FireCalc.findActivity(id)` | id로 활동 하나 찾기 (없으면 `null`) |
-| `FireCalc.activitiesCost(ids)` | `{ monthly, yearly, monthlyAverage }` 고른 활동 비용 합계 |
-| `FireCalc.budgetFromActivities(ids, essential)` | 고른 활동으로 만든 budget `{ essential, hobby, travel }` |
+| `FireCalc.findActivity(id, customActivities)` | id로 활동 하나 찾기 (없으면 `null`). 직접 추가한 활동도 찾으려면 `customActivities`를 넘김 |
+| `FireCalc.activitiesCost(ids, customActivities)` | `{ monthly, yearly, monthlyAverage }` 고른 활동 비용 합계 |
+| `FireCalc.budgetFromActivities(ids, essential, customActivities)` | 고른 활동으로 만든 budget `{ essential, hobby, travel }`. 월 비용은 hobby, 1년 비용은 travel에 더함 |
+| `FireCalc.validateCustomActivity(활동, customActivities)` | `{ ok, errors }` 직접 추가 입력 검사. 활동 `{ name, costType, cost }`, errors 칸: `count`·`name`·`costType`·`cost` |
 | `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이를 입력해 주세요.' }` |
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
