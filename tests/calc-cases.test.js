@@ -185,6 +185,19 @@ group('필요 월 저축액: 그 금액은 유지되고 1만 원 적으면 안 �
   }
 });
 
+group('유지되는 기본 생활비: 그 금액은 유지되고 10만 원 더 쓰면 안 됨, 없으면 50만 원으로도 안 됨', NE, (fail) => {
+  const { min, max, step } = D.budgetLimits.essential;
+  for (let i = 0; i < NE; i++) {
+    const p = randomPlan(), r = C.findAffordableEssential(p);
+    const lasts = (e) => C.simulate(withBudget(p, { essential: e })).lastsUntilEnd;
+    if (r === null) {
+      if (lasts(min)) fail('null인데 ' + min + '만 원으로 유지: ' + show(p));
+    } else if (r < min || r > max || (r - min) % step !== 0 || !lasts(r) || (r < max && lasts(r + step))) {
+      fail(r + '만 원: ' + show(p));
+    }
+  }
+});
+
 group('수익률 0%·연금 없음: 단순 더하기·빼기 공식과 같음', N, (fail) => {
   for (let i = 0; i < N; i++) {
     const p = withFinance(randomPlan(), { returnRate: 0, pensionMonthly: '', pensionStartAge: '' }), f = p.finance;

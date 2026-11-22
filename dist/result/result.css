@@ -7,6 +7,17 @@
 .verdict h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-1px;line-height:1.45;margin:0 0 12px;color:#fff}
 .verdict-detail{margin:0;color:#c1d0c5;font-size:15px;line-height:1.8}
 
+/* 이렇게 바꾸면 돼요 / 여유가 이만큼 있어요 */
+.options-card{margin-bottom:20px}
+.option-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.option{background:var(--soft);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.option-label{font-size:13px;font-weight:500;color:var(--muted);margin:0}
+.option-value{font-size:19px;font-weight:720;letter-spacing:-.5px;line-height:1.45;margin:0}
+.option-note{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 10px}
+.option-apply{margin-top:auto;white-space:normal} /* 세 칸이 좁아지는 801~850px에서 버튼 글자가 칸 밖으로 나가지 않게 */
+.options-changed{display:flex;justify-content:space-between;align-items:center;gap:10px 20px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.options-changed p{margin:0;font-size:14px;color:var(--muted)}
+
 /* 핵심 숫자 */
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
@@ -74,7 +85,6 @@
 .saving-need p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
 .saving-need-value{display:block;font-size:22px;font-weight:720;letter-spacing:-.6px;line-height:1.5;font-variant-numeric:tabular-nums}
 .saving-need.is-warn .saving-need-value{color:var(--danger)}
-.saving-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .summary-life{margin:0 0 12px;font-size:14px;color:var(--muted)}
 .summary-life strong{color:var(--ink);margin-left:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -85,6 +95,16 @@
 .summary-list dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .summary-links{display:flex;flex-wrap:wrap;gap:16px;margin:0;font-size:13px}
 .summary-links a{color:var(--accent);border-bottom:1px solid #c9d6bf}
+
+/* 중간 점검표 */
+.checkpoint-card{margin-bottom:20px}
+.checkpoints{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;list-style:none;margin:0 0 14px;padding:0}
+.checkpoints li{background:var(--soft);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.checkpoints li.is-retire{background:var(--selected);box-shadow:inset 0 0 0 1px var(--selected-line)}
+.checkpoint-age{font-size:13px;color:var(--muted)}
+.checkpoint-value{font-size:17px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.checkpoint-note{margin:0;font-size:13px;color:#657970}
+.checkpoint-warn{margin:8px 0 0;font-size:14px;font-weight:650;color:var(--danger)}
 
 /* 계산 가정 */
 .assumptions{margin-bottom:20px}
@@ -109,13 +129,17 @@
 #verdict-title:focus{outline:none}
 
 @media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:800px){.result-grid{grid-template-columns:1fr}
+@media(max-width:800px){.result-grid,.option-grid{grid-template-columns:1fr}
 .verdict{padding:26px 22px}
+.options-changed{flex-direction:column;align-items:flex-start}
 }
 @media(max-width:540px){.stat-grid{grid-template-columns:1fr}
 .stat-value{font-size:20px}
 .save-row{flex-direction:column}
 .print-row{flex-direction:column;align-items:flex-start}
+.checkpoints{grid-template-columns:repeat(2,1fr)}
+.checkpoints li{padding:10px 12px}
+.checkpoint-value{font-size:15px}
 .lower-table{font-size:13px}
 .lower-table th,.lower-table td{padding:10px 6px}
 }
@@ -124,7 +148,7 @@
 .print-only{display:none}
 @media print{@page{margin:14mm}
 body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,#retire-earliest,.saving-actions,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends{display:none!important}
+.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,.option-apply,#options-reset,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends{display:none!important}
 .sample-notice a{border:0;font-weight:inherit}
 .table-scroll{overflow:visible} /* 스크롤 상자는 쪽을 넘어 나뉘지 않으므로 인쇄할 때는 푼다 */
 .table{font-size:13px}
@@ -139,6 +163,10 @@ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .verdict{padding:22px 24px}
 .verdict h2{font-size:22px}
 .card{padding:16px 18px}
+.option-grid{grid-template-columns:repeat(3,1fr);gap:8px} /* 종이 폭은 800px보다 좁지만 제안 세 칸은 나란히 */
+.option{padding:12px 14px}
+.option-value{font-size:16px}
+.option-note{margin-bottom:0}
 .verdict,.stat,.card{break-inside:avoid}
 .chart-card{break-inside:auto}
 .chart-wrap,.table tr{break-inside:avoid}

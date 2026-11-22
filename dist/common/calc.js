@@ -239,6 +239,29 @@ window.FireCalc = (function () {
     return high;
   }
 
+  // 희망 은퇴 나이·월 저축은 그대로 두고, 계획 종료 나이까지 자산이 유지되는 가장 큰 월 기본 생활비 (만원).
+  // 슬라이더와 같은 범위·단위(FireData.budgetLimits.essential, 50~400만 원·10만 원 단위)에서 찾는다.
+  // 가장 작은 값으로도 안 되거나 계산할 수 없는 입력이면 null. 생활비를 늘리면 자산이 늘지 않으므로 이분 탐색으로 찾는다.
+  function findAffordableEssential(plan) {
+    const range = FireData.budgetLimits.essential;
+    const essentialAt = (index) => range.min + index * range.step; // 슬라이더 눈금 번호 → 금액
+    const lasts = (index) => {
+      const trial = Object.assign({}, plan, { budget: Object.assign({}, plan.budget, { essential: essentialAt(index) }) });
+      const result = simulate(trial);
+      return result.ok && result.lastsUntilEnd;
+    };
+    let low = 0;
+    let high = (range.max - range.min) / range.step;
+    if (!lasts(low)) return null;
+    if (lasts(high)) return essentialAt(high);
+    while (high - low > 1) { // low로는 유지되고 high로는 부족하다
+      const middle = Math.floor((low + high) / 2);
+      if (lasts(middle)) low = middle;
+      else high = middle;
+    }
+    return essentialAt(low);
+  }
+
   // 만원 단위 숫자를 읽기 좋은 글자로. 12345 → '1억 2,345만 원', 0 → '0원'
   function formatMoney(man) {
     const value = Math.round(Number(man));
@@ -266,6 +289,7 @@ window.FireCalc = (function () {
     simulate,
     findEarliestRetireAge,
     findRequiredSaving,
+    findAffordableEssential,
     formatMoney
   };
 })();

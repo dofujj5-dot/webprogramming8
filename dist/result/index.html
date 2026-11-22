@@ -52,6 +52,17 @@
             <p class="verdict-detail" id="verdict-detail"></p>
           </section>
 
+          <!-- 결과 바로 아래: 무엇을 바꾸면 되는지 / 여유가 얼마인지 (하나만 바꿨을 때, 11/22) -->
+          <section class="card options-card" aria-labelledby="options-title">
+            <h2 id="options-title" class="card-title"></h2>
+            <p class="card-desc" id="options-desc"></p>
+            <div class="option-grid" id="option-grid"></div>
+            <div class="options-changed" id="options-changed" hidden>
+              <p id="options-changed-text"></p>
+              <button type="button" class="button button-small button-outline" id="options-reset">처음 값으로 되돌리기</button>
+            </div>
+          </section>
+
           <!-- 핵심 숫자 -->
           <div class="stat-grid" id="stat-grid"></div>
 
@@ -80,7 +91,7 @@
             <!-- 은퇴 나이·생활비 바꿔보기 -->
             <section class="card retire-card" aria-labelledby="retire-title">
               <h2 id="retire-title" class="card-title">은퇴 나이·생활비 바꿔보기</h2>
-              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 아래에서 필요한 월 저축으로도 계산해 볼 수 있어요. 바꾼 값은 지금 계획에 반영돼요.</p>
+              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 맨 위 제안은 하나만 바꾼 값이고, 여기서는 둘을 함께 바꿔 볼 수 있어요. 바꾼 값은 지금 계획에 반영돼요.</p>
               <div class="retire-control">
                 <label for="retire-age">희망 은퇴 나이</label>
                 <output id="retire-age-value" for="retire-age"></output>
@@ -96,17 +107,11 @@
               <div class="range-ends"><span>월 50만 원</span><span>월 400만 원</span></div>
               <p class="essential-note" id="essential-note"></p>
               <div class="retire-hint">
-                <p id="retire-hint-text"></p>
-                <button type="button" class="button button-small button-outline" id="retire-earliest" hidden></button>
-                <!-- 희망 은퇴 나이에 은퇴하려면 필요한 월 저축 (FireCalc.findRequiredSaving) -->
+                <!-- 슬라이더를 움직이는 동안 바로 보이도록: 희망 은퇴 나이에 필요한 월 저축 (FireCalc.findRequiredSaving) -->
                 <div class="saving-need" id="saving-need">
                   <p id="saving-need-label"></p>
                   <strong class="saving-need-value" id="saving-need-value"></strong>
                   <p id="saving-need-note"></p>
-                  <div class="saving-actions">
-                    <button type="button" class="button button-small button-dark" id="saving-apply" hidden></button>
-                    <button type="button" class="button button-small button-outline" id="saving-reset" hidden></button>
-                  </div>
                 </div>
               </div>
             </section>
@@ -123,6 +128,15 @@
               </p>
             </section>
           </div>
+
+          <!-- 중간 점검표: 저축하는 동안 나이별로 모여 있어야 할 자산 (11/22) -->
+          <section class="card checkpoint-card" aria-labelledby="checkpoint-title">
+            <h2 id="checkpoint-title" class="card-title">중간 점검표</h2>
+            <p class="card-desc" id="checkpoint-desc"></p>
+            <ol class="checkpoints" id="checkpoints"></ol>
+            <p class="checkpoint-note">금액은 지금 돈 가치예요. 그때 실제로 통장에 있을 금액은 물가가 오른 만큼 더 커요.</p>
+            <p class="checkpoint-warn" id="checkpoint-warn" hidden></p>
+          </section>
 
           <!-- 수익률이 낮아지면? (보수적인 경우) -->
           <section class="card lower-card" aria-labelledby="lower-title">

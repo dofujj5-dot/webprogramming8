@@ -65,6 +65,11 @@ window.FireData = Object.freeze({
     pensionStartAge: { min: 60, max: 70, label: '국민연금 받기 시작하는 나이', unit: '세', optional: true, integer: true }
   },
 
+  // 월 기본 생활비(주거·식비·교통) 슬라이더의 범위와 단위 (만원). 홈·결과 화면 input의 min/max/step과 같게 둡니다.
+  budgetLimits: {
+    essential: { min: 50, max: 400, step: 10 }
+  },
+
   // 활동 고르기에서 사용자가 직접 추가하는 활동의 입력 허용 범위. 금액은 만원(월 또는 1년).
   customActivityLimits: {
     nameMaxLength: 20,

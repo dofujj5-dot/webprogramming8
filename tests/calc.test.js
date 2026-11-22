@@ -80,6 +80,14 @@ test('필요 월 저축액: 수익률 0% 손계산과 같음 (5,000만 + 240개�
   assert.equal(C.findRequiredSaving(plan({ age: '' })), null, '계산할 수 없는 입력');
 });
 
+test('유지되는 기본 생활비: 수익률 0% 손계산과 같음 (5,000만 + 240개월 × 300만 = 7억 7,000만 ≥ 480개월 × (120 + 40)만)', () => {
+  assert.equal(C.findAffordableEssential(plan({ monthlySaving: 300 })), 120);
+  assert.equal(C.simulate(plan({ monthlySaving: 300 }, { ...BUDGET, essential: 130 })).lastsUntilEnd, false, '10만 원 더 쓰면 부족');
+  assert.equal(C.findAffordableEssential(plan({})), null, '가장 작은 50만 원으로도 부족 (4억 1,000만 < 480개월 × 90만)');
+  assert.equal(C.findAffordableEssential(plan({ assets: 1000000 })), 400, '슬라이더 끝까지 유지되면 400');
+  assert.equal(C.findAffordableEssential(plan({ age: '' })), null, '계산할 수 없는 입력');
+});
+
 test('입력 검사: 빈칸·범위·나이 순서·소수 나이를 막음', () => {
   const ok = { age: 30, assets: 0, monthlySaving: 0, retireAge: 50, endAge: 90, returnRate: 2 };
   assert.equal(C.validateFinance(ok).ok, true);
