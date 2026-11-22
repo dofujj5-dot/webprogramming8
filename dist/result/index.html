@@ -75,19 +75,12 @@
             </details>
           </section>
 
-          <!-- 수익률이 낮아지면? (보수적인 경우) -->
-          <section class="card lower-card" aria-labelledby="lower-title">
-            <h2 id="lower-title" class="card-title">수익률이 낮아도 괜찮을까요?</h2>
-            <p class="card-desc" id="lower-desc"></p>
-            <div class="table-scroll"><table class="table lower-table" id="lower-table"></table></div>
-            <p class="lower-verdict" id="lower-verdict" aria-live="polite"></p>
-          </section>
-
+          <!-- 그래프 바로 아래: 슬라이더를 움직이며 위 그래프·숫자가 바뀌는 것을 보도록 (11/22) -->
           <div class="result-grid">
             <!-- 은퇴 나이·생활비 바꿔보기 -->
             <section class="card retire-card" aria-labelledby="retire-title">
               <h2 id="retire-title" class="card-title">은퇴 나이·생활비 바꿔보기</h2>
-              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 바꾼 값은 지금 계획에 반영돼요.</p>
+              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 아래에서 필요한 월 저축으로도 계산해 볼 수 있어요. 바꾼 값은 지금 계획에 반영돼요.</p>
               <div class="retire-control">
                 <label for="retire-age">희망 은퇴 나이</label>
                 <output id="retire-age-value" for="retire-age"></output>
@@ -110,6 +103,10 @@
                   <p id="saving-need-label"></p>
                   <strong class="saving-need-value" id="saving-need-value"></strong>
                   <p id="saving-need-note"></p>
+                  <div class="saving-actions">
+                    <button type="button" class="button button-small button-dark" id="saving-apply" hidden></button>
+                    <button type="button" class="button button-small button-outline" id="saving-reset" hidden></button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -126,6 +123,14 @@
               </p>
             </section>
           </div>
+
+          <!-- 수익률이 낮아지면? (보수적인 경우) -->
+          <section class="card lower-card" aria-labelledby="lower-title">
+            <h2 id="lower-title" class="card-title">수익률이 낮아도 괜찮을까요?</h2>
+            <p class="card-desc" id="lower-desc"></p>
+            <div class="table-scroll"><table class="table lower-table" id="lower-table"></table></div>
+            <p class="lower-verdict" id="lower-verdict" aria-live="polite"></p>
+          </section>
 
           <!-- 계산 가정 -->
           <section class="card assumptions" aria-labelledby="assumptions-title">

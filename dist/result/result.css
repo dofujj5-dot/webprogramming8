@@ -74,6 +74,7 @@
 .saving-need p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
 .saving-need-value{display:block;font-size:22px;font-weight:720;letter-spacing:-.6px;line-height:1.5;font-variant-numeric:tabular-nums}
 .saving-need.is-warn .saving-need-value{color:var(--danger)}
+.saving-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .summary-life{margin:0 0 12px;font-size:14px;color:var(--muted)}
 .summary-life strong{color:var(--ink);margin-left:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -123,7 +124,7 @@
 .print-only{display:none}
 @media print{@page{margin:14mm}
 body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,#retire-earliest,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends{display:none!important}
+.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,#retire-earliest,.saving-actions,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends{display:none!important}
 .sample-notice a{border:0;font-weight:inherit}
 .table-scroll{overflow:visible} /* 스크롤 상자는 쪽을 넘어 나뉘지 않으므로 인쇄할 때는 푼다 */
 .table{font-size:13px}

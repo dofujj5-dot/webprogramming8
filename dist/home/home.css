@@ -70,7 +70,8 @@
 .annual-result span{display:block}
 .annual-result b{display:block;font-size:16px;margin-top:7px;font-weight:600;font-variant-numeric:tabular-nums}
 .calculation-note{text-align:center;font-size:12px;color:#66796f;margin:6px 0 0}
-.budget-start{width:100%;margin-top:20px}
+.activity-note{font-size:13px;line-height:1.6;color:var(--muted);text-align:center;margin:16px 0 0}
+.budget-start{width:100%;margin-top:14px}
 .how-section{padding-bottom:85px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:48px;gap:46px}
 .step{position:relative;border-top:1px solid #cbd7c8;padding-top:23px}

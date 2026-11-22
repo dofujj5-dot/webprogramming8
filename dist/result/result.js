@@ -440,6 +440,15 @@ function renderSavingNeed(result) {
   document.getElementById('saving-need-label').textContent = f.retireAge + '세 은퇴에 필요한 월 저축';
   document.getElementById('saving-need').classList.toggle('is-warn', !result.lastsUntilEnd);
 
+  // '이 금액으로 계산해 보기'는 부족할 때만, '되돌리기'는 처음 입력한 값과 달라졌을 때만 보인다.
+  const apply = document.getElementById('saving-apply');
+  const reset = document.getElementById('saving-reset');
+  apply.hidden = result.lastsUntilEnd || required === null;
+  if (!apply.hidden) apply.textContent = '월 ' + money(required) + '으로 계산해 보기';
+  reset.hidden = current === originalSaving;
+  if (!reset.hidden) reset.textContent = '처음 입력한 월 ' + money(originalSaving) + '으로 되돌리기';
+  apply.parentElement.hidden = apply.hidden && reset.hidden;
+
   if (required === null) {
     value.textContent = '입력 범위 내 미충족';
     note.textContent = '월 저축을 ' + money(FireData.financeLimits.monthlySaving.max) + '까지 늘려도 ' + f.endAge +
@@ -456,6 +465,27 @@ function renderSavingNeed(result) {
     const spare = Math.floor(current - required);
     note.textContent = '지금 저축(월 ' + money(current) + ')으로 충분해요.' + (spare > 0 ? ' ' + money(spare) + ' 여유가 있어요.' : '');
   }
+}
+
+// 월 저축을 바꿔 다시 계산한다. 가장 빠른 은퇴 나이도 저축액에 따라 달라진다.
+function setSaving(value) {
+  plan.finance.monthlySaving = value;
+  FireStore.updateDraft({ finance: { monthlySaving: value } });
+  updateEarliest();
+  render();
+}
+
+function setupSavingButtons() {
+  const apply = document.getElementById('saving-apply');
+  const reset = document.getElementById('saving-reset');
+  apply.addEventListener('click', () => {
+    setSaving(required);
+    reset.focus(); // 누른 버튼이 사라지므로 키보드 위치를 '되돌리기'로 옮긴다
+  });
+  reset.addEventListener('click', () => {
+    setSaving(originalSaving);
+    (apply.hidden ? document.getElementById('retire-age') : apply).focus();
+  });
 }
 
 // ---------- 인쇄·PDF 저장 ----------
@@ -496,6 +526,7 @@ let lowerEarliest = null; // 수익률이 낮을 때의 가장 빠른 은퇴 나
 
 let required = null;      // 희망 은퇴 나이에 필요한 최소 월 저축 (만원)
 let lowerRequired = null; // 수익률이 낮을 때의 필요한 월 저축
+let originalSaving = null; // 이 페이지를 열 때(또는 예시 값을 넣을 때) 월 저축액. '되돌리기'에 쓴다
 
 // 가장 빠른 은퇴 나이는 은퇴 나이와 상관없으므로 처음과 생활비를 바꿀 때만 계산한다.
 function updateEarliest() {
@@ -530,9 +561,11 @@ function render() {
 function start() {
   document.getElementById('result-empty').hidden = true;
   document.getElementById('result-content').hidden = false;
+  originalSaving = Number(plan.finance.monthlySaving);
   updateEarliest();
   setupRetireSlider();
   setupEssentialSlider();
+  setupSavingButtons();
   setupSaveForm();
   setupPrint();
   render();

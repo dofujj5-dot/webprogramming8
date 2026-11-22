@@ -33,7 +33,23 @@ function renderSelectionSummary() {
     return;
   }
 
-  selectionSummary.textContent = `${selectedIds.length}개 선택 · 월 취미비 ${FireCalc.formatMoney(costs.monthly)} · 1년 여행비 ${FireCalc.formatMoney(costs.yearly)}`;
+  // (11/22, 이도훈) 다음 페이지에 이어질 월평균 생활비와, 전에 정한 취미·여행비 대신 이 값이 쓰인다는 안내를 함께 보여준다.
+  const money = FireCalc.formatMoney;
+  const budget = FireCalc.budgetFromActivities(selectedIds, draft.budget.essential, customActivities);
+  const line = (className, text) => {
+    const p = document.createElement('p');
+    p.className = className;
+    p.textContent = text;
+    return p;
+  };
+  const lines = [
+    line('summary-main', `${selectedIds.length}개 선택 · 월 취미비 ${money(costs.monthly)} · 1년 여행비 ${money(costs.yearly)}`),
+    line('summary-total', `월평균 생활비 ${money(FireCalc.monthlyCost(budget))} (주거·식비·교통 월 ${money(budget.essential)} 포함)`)
+  ];
+  if (draft.budget.hobby !== costs.monthly || draft.budget.travel !== costs.yearly) {
+    lines.push(line('summary-note', `전에 정한 취미·여가(월 ${money(draft.budget.hobby)})와 여행비(1년 ${money(draft.budget.travel)}) 대신 고른 활동의 비용으로 계산해요.`));
+  }
+  selectionSummary.replaceChildren(...lines);
 }
 
 // { item: 화면에 붙인 요소(직접 추가한 활동은 카드+삭제 버튼 묶음), activity }
