@@ -123,6 +123,7 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 | `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이를 입력해 주세요.' }` |
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
+| `FireCalc.findRequiredSaving(plan)` | 희망 은퇴 나이에 은퇴해도 계획 종료 나이까지 유지되는 최소 월 저축액(만원, 1만 원 단위). 월 저축 입력 최댓값(1억 원)으로도 안 되면 `null` |
 | `FireCalc.formatMoney(만원)` | `12345` → `'1억 2,345만 원'`, `0` → `'0원'` |
 
 ```js

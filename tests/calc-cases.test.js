@@ -172,6 +172,19 @@ group('가장 빠른 은퇴 나이: 그 나이는 유지되고 한 살 앞은 �
   }
 });
 
+group('필요 월 저축액: 그 금액은 유지되고 1만 원 적으면 안 됨, 없으면 최댓값으로도 안 됨', NE, (fail) => {
+  const max = D.financeLimits.monthlySaving.max;
+  for (let i = 0; i < NE; i++) {
+    const p = randomPlan(), r = C.findRequiredSaving(p);
+    const lasts = (s) => C.simulate(withFinance(p, { monthlySaving: s })).lastsUntilEnd;
+    if (r === null) {
+      if (lasts(max)) fail('null인데 최댓값으로 유지: ' + show(p));
+    } else if (!Number.isInteger(r) || !lasts(r) || (r > 0 && lasts(r - 1))) {
+      fail(r + '만 원: ' + show(p));
+    }
+  }
+});
+
 group('수익률 0%·연금 없음: 단순 더하기·빼기 공식과 같음', N, (fail) => {
   for (let i = 0; i < N; i++) {
     const p = withFinance(randomPlan(), { returnRate: 0, pensionMonthly: '', pensionStartAge: '' }), f = p.finance;

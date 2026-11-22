@@ -12,7 +12,7 @@
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
 .stat-label{font-size:13px;color:var(--muted)}
 .stat-value{font-size:22px;font-weight:720;letter-spacing:-.6px;line-height:1.3;font-variant-numeric:tabular-nums}
-.stat-note{font-size:12px;color:#8a958c}
+.stat-note{font-size:12px;color:#657970}
 .stat.is-warn .stat-value{color:var(--danger)}
 
 /* 카드 제목 */
@@ -32,7 +32,7 @@
 #result-chart{width:100%;touch-action:pan-y}
 #result-chart svg{display:block}
 .grid-line{stroke:#e8eee3;stroke-width:1}
-.axis-text{font-size:12px;fill:#7b877e}
+.axis-text{font-size:12px;fill:#687970}
 .area-saving{fill:#d9ee75;opacity:.6}
 .area-retired{fill:#7ea694;opacity:.35}
 .asset-line{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
@@ -66,9 +66,14 @@
 .retire-control{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
 .retire-control label{color:var(--muted)}
 .retire-control output{font-size:28px;font-weight:720;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
-.range-ends{display:flex;justify-content:space-between;font-size:12px;color:#939b92;margin-top:6px}
+.range-ends{display:flex;justify-content:space-between;font-size:12px;color:#657970;margin-top:6px}
 .essential-control{margin-top:24px}
 .essential-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+/* 희망 은퇴 나이에 필요한 월 저축 */
+.saving-need{width:100%;background:var(--soft);border-radius:12px;padding:14px 16px}
+.saving-need p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+.saving-need-value{display:block;font-size:22px;font-weight:720;letter-spacing:-.6px;line-height:1.5;font-variant-numeric:tabular-nums}
+.saving-need.is-warn .saving-need-value{color:var(--danger)}
 .summary-life{margin:0 0 12px;font-size:14px;color:var(--muted)}
 .summary-life strong{color:var(--ink);margin-left:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -83,7 +88,7 @@
 /* 계산 가정 */
 .assumptions{margin-bottom:20px}
 .assumptions ul{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.9}
-.assumptions-note{margin:0;font-size:13px;color:#8a958c}
+.assumptions-note{margin:0;font-size:13px;color:#657970}
 
 /* 계획 저장 */
 .save-row{display:flex;gap:10px}
@@ -91,6 +96,8 @@
 .save-status{margin:12px 0 0;font-size:14px;min-height:1.6em}
 .save-status.is-done{color:var(--accent)}
 .save-status a{font-weight:650;border-bottom:1px solid currentColor}
+.print-row{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.print-row p{margin:0;font-size:13px;color:var(--muted)}
 
 /* 정보 부족 */
 .empty-title{font-size:18px;font-weight:650;color:var(--ink);margin:0 0 8px}
@@ -107,6 +114,35 @@
 @media(max-width:540px){.stat-grid{grid-template-columns:1fr}
 .stat-value{font-size:20px}
 .save-row{flex-direction:column}
+.print-row{flex-direction:column;align-items:flex-start}
 .lower-table{font-size:13px}
 .lower-table th,.lower-table td{padding:10px 6px}
+}
+
+/* 인쇄·PDF 저장: 결과와 계산 가정만 남기고 메뉴·버튼·슬라이더는 뺀다. 색은 화면과 같게 찍는다. */
+.print-only{display:none}
+@media print{@page{margin:14mm}
+body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,#retire-earliest,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends{display:none!important}
+.sample-notice a{border:0;font-weight:inherit}
+.table-scroll{overflow:visible} /* 스크롤 상자는 쪽을 넘어 나뉘지 않으므로 인쇄할 때는 푼다 */
+.table{font-size:13px}
+.table th,.table td{padding:7px 12px}
+.print-only{display:block}
+.print-meta{font-size:12px;color:var(--muted);margin:0 0 8px!important}
+.container{width:100%;max-width:none}
+.page-hero{padding:0 0 14px;background:none}
+.page-hero h1{font-size:24px;margin-bottom:6px}
+.page-hero p{font-size:13px}
+.page-body{padding:16px 0 0}
+.verdict{padding:22px 24px}
+.verdict h2{font-size:22px}
+.card{padding:16px 18px}
+.verdict,.stat,.card{break-inside:avoid}
+.chart-card{break-inside:auto}
+.chart-wrap,.table tr{break-inside:avoid}
+#result-chart svg{width:100%;height:auto}
+.retire-control output{font-size:20px}
+.essential-control{margin-top:10px}
+.footer{padding:12px 0 0}
 }

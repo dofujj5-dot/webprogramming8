@@ -71,6 +71,15 @@ test('예시 값(미리보기 버튼): 88세 소진, 가장 빠른 은퇴 56세'
   assert.equal(C.findEarliestRetireAge(p), 56);
 });
 
+test('필요 월 저축액: 수익률 0% 손계산과 같음 (5,000만 + 240개월 × 380만 ≥ 40년 × 2,400만)', () => {
+  assert.equal(C.findRequiredSaving(plan({})), 380);
+  assert.equal(C.simulate(plan({ monthlySaving: 380 })).lastsUntilEnd, true);
+  assert.equal(C.simulate(plan({ monthlySaving: 379 })).lastsUntilEnd, false);
+  assert.equal(C.findRequiredSaving(plan({ assets: 100000 })), 0, '자산만으로 충분하면 0');
+  assert.equal(C.findRequiredSaving(plan({ assets: 0, retireAge: 31, endAge: 110 })), null, '1년 저축으로 79년은 최댓값으로도 안 됨');
+  assert.equal(C.findRequiredSaving(plan({ age: '' })), null, '계산할 수 없는 입력');
+});
+
 test('입력 검사: 빈칸·범위·나이 순서·소수 나이를 막음', () => {
   const ok = { age: 30, assets: 0, monthlySaving: 0, retireAge: 50, endAge: 90, returnRate: 2 };
   assert.equal(C.validateFinance(ok).ok, true);

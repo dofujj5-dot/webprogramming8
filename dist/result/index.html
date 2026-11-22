@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지, 희망 나이에 은퇴하려면 매달 얼마를 저축해야 하는지 계산해요.">
   <title>결과 보기 — FIRE DAY</title>
   <link rel="stylesheet" href="../common/base.css">
   <link rel="stylesheet" href="result.css">
@@ -19,6 +20,8 @@
   <main id="main">
     <section class="page-hero">
       <div class="container">
+        <!-- 인쇄할 때만 보이는 줄 (헤더 대신 사이트 이름과 출력 날짜) -->
+        <p class="print-only print-meta" id="print-meta">FIRE DAY</p>
         <p class="eyebrow">STEP 3 · 결과 보기</p>
         <h1>원하는 생활, 언제부터 가능할까요?</h1>
         <p>입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지 계산했어요.</p>
@@ -82,7 +85,7 @@
 
           <div class="result-grid">
             <!-- 은퇴 나이·생활비 바꿔보기 -->
-            <section class="card" aria-labelledby="retire-title">
+            <section class="card retire-card" aria-labelledby="retire-title">
               <h2 id="retire-title" class="card-title">은퇴 나이·생활비 바꿔보기</h2>
               <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 바꾼 값은 지금 계획에 반영돼요.</p>
               <div class="retire-control">
@@ -102,6 +105,12 @@
               <div class="retire-hint">
                 <p id="retire-hint-text"></p>
                 <button type="button" class="button button-small button-outline" id="retire-earliest" hidden></button>
+                <!-- 희망 은퇴 나이에 은퇴하려면 필요한 월 저축 (FireCalc.findRequiredSaving) -->
+                <div class="saving-need" id="saving-need">
+                  <p id="saving-need-label"></p>
+                  <strong class="saving-need-value" id="saving-need-value"></strong>
+                  <p id="saving-need-note"></p>
+                </div>
               </div>
             </section>
 
@@ -135,6 +144,10 @@
               <button type="submit" class="button button-dark">저장</button>
             </div>
             <p class="save-status" id="save-status" aria-live="polite"></p>
+            <div class="print-row">
+              <p>결과를 종이로 남기거나 PDF 파일로 저장할 수도 있어요. 인쇄 창에서 대상을 'PDF로 저장'으로 고르면 파일이 돼요.</p>
+              <button type="button" class="button button-small button-outline" id="print-result">인쇄·PDF로 저장</button>
+            </div>
           </form>
         </div>
 

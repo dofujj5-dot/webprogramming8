@@ -218,6 +218,27 @@ window.FireCalc = (function () {
     return null;
   }
 
+  // 희망 은퇴 나이에 은퇴해 계획 종료 나이까지 자산이 유지되려면 매달 최소 얼마를 저축해야 하는지 (만원, 1만 원 단위).
+  // 월 저축액 입력 범위의 최댓값으로도 안 되거나 계산할 수 없는 입력이면 null.
+  // 저축을 늘리면 자산이 줄지 않으므로 반씩 좁혀 가며(이분 탐색) 찾는다.
+  function findRequiredSaving(plan) {
+    const lasts = (monthlySaving) => {
+      const trial = Object.assign({}, plan, { finance: Object.assign({}, plan.finance, { monthlySaving }) });
+      const result = simulate(trial);
+      return result.ok && result.lastsUntilEnd;
+    };
+    let low = 0;
+    let high = FireData.financeLimits.monthlySaving.max;
+    if (!lasts(high)) return null;
+    if (lasts(low)) return 0;
+    while (high - low > 1) { // low로는 부족하고 high로는 유지된다
+      const middle = Math.floor((low + high) / 2);
+      if (lasts(middle)) high = middle;
+      else low = middle;
+    }
+    return high;
+  }
+
   // 만원 단위 숫자를 읽기 좋은 글자로. 12345 → '1억 2,345만 원', 0 → '0원'
   function formatMoney(man) {
     const value = Math.round(Number(man));
@@ -244,6 +265,7 @@ window.FireCalc = (function () {
     validateFinance,
     simulate,
     findEarliestRetireAge,
+    findRequiredSaving,
     formatMoney
   };
 })();

@@ -102,9 +102,12 @@ function renderVerdict(result, earliest) {
   } else {
     document.getElementById('verdict-title').textContent =
       f.retireAge + '세에 은퇴하면 ' + result.depletedAge + '세에 자산이 바닥나요.';
+    const savingText = required !== null
+      ? f.retireAge + '세에 은퇴하려면 월 저축을 ' + money(required) + ' 이상으로 늘려야 해요.'
+      : null;
     document.getElementById('verdict-detail').textContent = pensionText + (earliest
-      ? '지금 조건이라면 ' + earliest + '세에 은퇴해야 ' + f.endAge + '세까지 유지돼요. 생활비를 줄이거나 저축을 늘리면 더 앞당길 수 있어요.'
-      : '계산 범위 안에서는 ' + f.endAge + '세까지 유지되는 은퇴 나이가 없어요. 생활비나 월 저축액을 조정해 보세요.');
+      ? '지금 조건이라면 ' + earliest + '세에 은퇴해야 ' + f.endAge + '세까지 유지돼요. ' + (savingText || '생활비를 줄이면 더 앞당길 수 있어요.')
+      : '계산 범위 안에서는 ' + f.endAge + '세까지 유지되는 은퇴 나이가 없어요. ' + (savingText || '생활비나 월 저축액을 조정해 보세요.'));
   }
 }
 
@@ -284,6 +287,10 @@ function lastsText(result) {
   return result.lastsUntilEnd ? plan.finance.endAge + '세까지 유지' : result.depletedAge + '세에 소진';
 }
 
+function requiredText(saving) {
+  return saving === null ? '입력 범위 내 미충족' : '월 ' + money(saving);
+}
+
 function renderLowerReturn(result, lower) {
   const f = plan.finance;
   const desc = document.getElementById('lower-desc');
@@ -304,7 +311,8 @@ function renderLowerReturn(result, lower) {
     ['은퇴 시점 자산 (' + f.retireAge + '세)', money(result.assetsAtRetire), money(lower.assetsAtRetire)],
     ['자산 유지', lastsText(result), lastsText(lower), !result.lastsUntilEnd, !lower.lastsUntilEnd],
     [f.endAge + '세 자산', money(result.finalAssets), money(lower.finalAssets)],
-    ['가장 빠른 은퇴 나이', earliest ? earliest + '세' : '계산 범위 내 미충족', lowerEarliest ? lowerEarliest + '세' : '계산 범위 내 미충족']
+    ['가장 빠른 은퇴 나이', earliest ? earliest + '세' : '계산 범위 내 미충족', lowerEarliest ? lowerEarliest + '세' : '계산 범위 내 미충족'],
+    ['필요한 월 저축 (' + f.retireAge + '세 은퇴)', requiredText(required), requiredText(lowerRequired), !result.lastsUntilEnd, !lower.lastsUntilEnd]
   ];
   table.replaceChildren(
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '항목'),
@@ -423,6 +431,47 @@ function updateEssentialOutput(result) {
     '취미·여가와 여행비를 더한 월평균 생활비는 ' + money(result.monthlyCost) + '이에요.';
 }
 
+// ---------- 희망 은퇴 나이에 필요한 월 저축 ----------
+function renderSavingNeed(result) {
+  const f = plan.finance;
+  const current = Number(f.monthlySaving);
+  const value = document.getElementById('saving-need-value');
+  const note = document.getElementById('saving-need-note');
+  document.getElementById('saving-need-label').textContent = f.retireAge + '세 은퇴에 필요한 월 저축';
+  document.getElementById('saving-need').classList.toggle('is-warn', !result.lastsUntilEnd);
+
+  if (required === null) {
+    value.textContent = '입력 범위 내 미충족';
+    note.textContent = '월 저축을 ' + money(FireData.financeLimits.monthlySaving.max) + '까지 늘려도 ' + f.endAge +
+      '세까지 유지되지 않아요. 은퇴 나이를 늦추거나 생활비를 줄여 보세요.';
+  } else if (!result.lastsUntilEnd) {
+    value.textContent = '최소 월 ' + money(required);
+    note.textContent = '지금(월 ' + money(current) + ')보다 ' + money(Math.ceil(required - current)) + ' 더 저축해야 ' + f.endAge + '세까지 유지돼요.';
+  } else if (required === 0) {
+    value.textContent = '0원';
+    note.textContent = '더 저축하지 않아도 지금 자산만으로 ' + f.endAge + '세까지 유지돼요.';
+  } else {
+    // 1만 원 단위로 찾으므로, 월 저축을 소수로 입력했으면 필요한 금액이 지금보다 조금 크게 나올 수 있다.
+    value.textContent = '최소 월 ' + money(Math.min(required, current));
+    const spare = Math.floor(current - required);
+    note.textContent = '지금 저축(월 ' + money(current) + ')으로 충분해요.' + (spare > 0 ? ' ' + money(spare) + ' 여유가 있어요.' : '');
+  }
+}
+
+// ---------- 인쇄·PDF 저장 ----------
+function setupPrint() {
+  const yearlyTable = document.querySelector('.chart-table');
+  let tableWasOpen = false;
+  const printMeta = document.getElementById('print-meta');
+  window.addEventListener('beforeprint', () => {
+    tableWasOpen = yearlyTable.open;
+    yearlyTable.open = true; // 인쇄할 때는 '표로 보기'도 펼쳐서 넣는다
+    printMeta.textContent = 'FIRE DAY · ' + new Date().toLocaleDateString('ko-KR') + ' 출력';
+  });
+  window.addEventListener('afterprint', () => { yearlyTable.open = tableWasOpen; });
+  document.getElementById('print-result').addEventListener('click', () => window.print());
+}
+
 // ---------- 계획 저장 ----------
 function setupSaveForm() {
   const input = document.getElementById('plan-name');
@@ -445,15 +494,25 @@ function setupSaveForm() {
 let earliest = null;
 let lowerEarliest = null; // 수익률이 낮을 때의 가장 빠른 은퇴 나이
 
+let required = null;      // 희망 은퇴 나이에 필요한 최소 월 저축 (만원)
+let lowerRequired = null; // 수익률이 낮을 때의 필요한 월 저축
+
 // 가장 빠른 은퇴 나이는 은퇴 나이와 상관없으므로 처음과 생활비를 바꿀 때만 계산한다.
 function updateEarliest() {
   earliest = FireCalc.findEarliestRetireAge(plan);
   lowerEarliest = canLower() ? FireCalc.findEarliestRetireAge(lowerPlan()) : null;
 }
 
+// 필요한 월 저축은 은퇴 나이와 생활비에 따라 달라지므로 그릴 때마다 계산한다.
+function updateRequired() {
+  required = FireCalc.findRequiredSaving(plan);
+  lowerRequired = canLower() ? FireCalc.findRequiredSaving(lowerPlan()) : null;
+}
+
 function render() {
   const result = FireCalc.simulate(plan);
   const lower = lowerResult();
+  updateRequired();
   renderVerdict(result, earliest);
   renderStats(result, earliest);
   renderChart(result, lower);
@@ -463,6 +522,7 @@ function render() {
   renderAssumptions(result);
   updateRetireOutput();
   updateEssentialOutput(result);
+  renderSavingNeed(result);
   if (!nameEdited) document.getElementById('plan-name').value = defaultPlanName();
 }
 
@@ -474,6 +534,7 @@ function start() {
   setupRetireSlider();
   setupEssentialSlider();
   setupSaveForm();
+  setupPrint();
   render();
 
   const chartBox = document.getElementById('result-chart');
