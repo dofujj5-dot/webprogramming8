@@ -64,7 +64,7 @@
     const icon = document.createElement('link');
     icon.rel = 'icon';
     icon.type = 'image/svg+xml';
-    icon.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23173f35'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23d9ee75'/%3E%3Cpath d='M32 9v5m0 36v5M9 32h5m36 0h5M16 16l4 4m24 24 4 4M16 48l4-4m24-24 4-4' stroke='%23d9ee75' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E";
+    icon.href = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='18'%20fill='%23173f35'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='13'%20fill='%23d9ee75'/%3E%3Cpath%20d='M32%209v5m0%2036v5M9%2032h5m36%200h5M16%2016l4%204m24%2024%204%204M16%2048l4-4m24-24%204-4'%20stroke='%23d9ee75'%20stroke-width='4'%20stroke-linecap='round'/%3E%3C/svg%3E";
     document.head.appendChild(icon);
   }
 
