@@ -146,18 +146,12 @@ const compareTable = document.getElementById('compare-table');
 //   badge: 그 칸에 붙일 글자. '좋은 계획'이 아니라 무엇이 다른지만 알려주는 말로 쓴다.
 const COMPARE_ROWS = [
   {
+    // 생활비가 많으면 하고 싶은 활동을 더 넣은 여유 있는 생활이라는 뜻이라, 큰 쪽에 '여유'를 붙인다.
     label: '월평균 생활비',
     value: function (plan, result) { return FireCalc.formatMoney(result.monthlyCost); },
     score: function (plan, result) { return result.monthlyCost; },
-    prefer: 'low',
-    badge: '부담 적음'
-  },
-  {
-    label: '1년 생활비',
-    value: function (plan, result) { return FireCalc.formatMoney(result.annualCost); },
-    score: function (plan, result) { return result.annualCost; },
-    prefer: 'low',
-    badge: '부담 적음'
+    prefer: 'high',
+    badge: '여유'
   },
   {
     label: '희망 은퇴 나이',
@@ -167,6 +161,14 @@ const COMPARE_ROWS = [
     badge: '더 일찍'
   },
   {
+    // 내 정보 입력에서 쓴 매달 저축액
+    label: '월 저축액',
+    value: function (plan) { return '월 ' + FireCalc.formatMoney(plan.finance.monthlySaving); },
+    score: function (plan) { return plan.finance.monthlySaving; },
+    prefer: 'high',
+    badge: '더 많이 모음'
+  },
+  {
     label: '은퇴 시점 자산',
     value: function (plan, result) { return FireCalc.formatMoney(result.assetsAtRetire); },
     score: function (plan, result) { return result.assetsAtRetire; },
@@ -174,19 +176,12 @@ const COMPARE_ROWS = [
     badge: '더 많음'
   },
   {
-    label: '국민연금',
-    value: function (plan, result) {
-      if (result.pensionMonthly > 0) {
-        return '월 ' + FireCalc.formatMoney(result.pensionMonthly) + ' · ' + result.pensionStartAge + '세부터';
-      }
-      return '입력 안 함';
-    }
-  },
-  {
+    // 자산이 바닥나는 계획이면 결과 칸 안에 끝까지 버티는 방법을 작은 글씨로 덧붙인다.
+    // 여러 줄이라 글자 대신 배열을 돌려준다: 첫 줄이 결과, 나머지가 설명.
     label: '결과',
     value: function (plan, result) {
       if (result.lastsUntilEnd) return plan.finance.endAge + '세까지 유지';
-      return result.depletedAge + '세에 자산 소진';
+      return [result.depletedAge + '세에 자산 소진'].concat(fixTips(plan));
     },
     // 끝까지 유지되면 아주 큰 점수(1000), 아니면 소진 나이. 둘 다 소진이면 더 늦게 소진되는 쪽에 표시.
     score: function (plan, result) { return result.lastsUntilEnd ? 1000 : result.depletedAge; },
@@ -194,6 +189,86 @@ const COMPARE_ROWS = [
     badge: '더 오래 감'
   }
 ];
+
+// 자산이 바닥나는 계획을 끝까지 버티게 하는 방법 두 가지: 은퇴를 늦추거나, 매달 더 모으거나.
+function fixTips(plan) {
+  const tips = [];
+  const earliestAge = FireCalc.findEarliestRetireAge(plan);
+  if (earliestAge !== null) {
+    tips.push(earliestAge + '세에 은퇴하면 ' + plan.finance.endAge + '세까지 유지돼요');
+  }
+  const requiredSaving = FireCalc.findRequiredSaving(plan);
+  if (requiredSaving !== null) {
+    const more = requiredSaving - plan.finance.monthlySaving;
+    tips.push((tips.length > 0 ? '또는 ' : '') + '매달 ' + FireCalc.formatMoney(more) + ' 더 모으면 ' +
+      plan.finance.retireAge + '세 은퇴도 가능해요');
+  }
+  if (tips.length === 0) tips.push('생활비를 줄이거나 다시 계획해 보세요');
+  return tips;
+}
+
+// 표 맨 아래 '추천' 줄: 계획마다 한 줄씩 "왼쪽 계획은 ○○을 원할 때 좋아요"처럼 알려준다.
+// 규칙마다 good(그 계획이 앞설 때 좋은 점), score(계획 하나의 숫자), prefer('low'면 작은 쪽, 'high'면 큰 쪽)를 쓴다.
+// 어느 쪽이 앞서는지는 findBetterIndex를 그대로 다시 쓰고, 두 계획이 같은 규칙은 뺀다.
+const RECOMMEND_RULES = [
+  {
+    good: '빠른 은퇴',
+    score: function (plan) { return plan.finance.retireAge; },
+    prefer: 'low'
+  },
+  {
+    good: '여유로운 생활',
+    score: function (plan, result) { return result.monthlyCost; },
+    prefer: 'high'
+  },
+  {
+    good: '적은 저축 부담',
+    score: function (plan) { return plan.finance.monthlySaving; },
+    prefer: 'low'
+  },
+  {
+    good: '안정적인 노후',
+    score: function (plan, result) { return result.lastsUntilEnd ? 1000 : result.depletedAge; },
+    prefer: 'high'
+  }
+];
+
+// 마지막 글자에 받침이 있으면 '을', 없으면 '를' (예: 생활을, 은퇴를)
+function objectParticle(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xAC00;
+  if (code < 0 || code > 11171) return '을';
+  return code % 28 === 0 ? '를' : '을';
+}
+
+function recommendLines(plans, results) {
+  if (!results[0].ok || !results[1].ok) return ['계산할 정보가 부족해요'];
+
+  // 계획마다 앞서는 점을 모은다.
+  const goods = [[], []];
+  RECOMMEND_RULES.forEach(function (rule) {
+    const index = findBetterIndex(rule, plans, results);
+    if (index !== -1) goods[index].push(rule.good);
+  });
+
+  // 둘 다 끝까지 유지되고 앞서는 점도 없으면 한 줄로 끝낸다.
+  if (results[0].lastsUntilEnd && results[1].lastsUntilEnd && goods[0].length === 0 && goods[1].length === 0) {
+    return ['두 계획의 차이가 거의 없어요'];
+  }
+
+  return plans.map(function (plan, index) {
+    const side = index === 0 ? '왼쪽' : '오른쪽';
+    const result = results[index];
+    // 자산이 바닥나는 계획은 추천하지 않고, 결과 칸의 방법을 보라고 안내한다.
+    if (!result.lastsUntilEnd) {
+      return side + ' 계획은 ' + result.depletedAge + '세에 자산이 바닥나서 지금 그대로는 추천하기 어려워요';
+    }
+    if (goods[index].length === 0) {
+      return side + ' 계획은 다른 계획보다 앞서는 점이 없어요';
+    }
+    const list = goods[index].join(', ');
+    return side + ' 계획은 ' + list + objectParticle(list) + ' 원할 때 좋아요';
+  });
+}
 
 // 두 계획 중 표시를 붙일 쪽의 번호(0 또는 1)를 돌려준다. 값이 같거나 비교할 수 없으면 -1.
 function findBetterIndex(row, plans, results) {
@@ -206,6 +281,26 @@ function findBetterIndex(row, plans, results) {
 
   if (row.prefer === 'low') return a < b ? 0 : 1;
   return a > b ? 0 : 1;
+}
+
+// 칸 끝에 작은 표시(예: '더 일찍')를 붙인다. 여러 줄 칸이면 첫 줄 뒤에 붙인다.
+function addBadge(td, text) {
+  const badge = document.createElement('span');
+  badge.className = 'better-badge';
+  badge.textContent = text;
+  const target = td.querySelector('.main-line') || td;
+  target.append(' ', badge);
+}
+
+// 여러 줄 칸을 만든다. firstClass는 첫 줄, restClass는 나머지 줄에 붙일 class.
+function createLinesCell(lines, firstClass, restClass) {
+  const td = document.createElement('td');
+  lines.forEach(function (line, index) {
+    const span = createCell('span', line);
+    span.className = index === 0 ? firstClass : restClass;
+    td.append(span);
+  });
+  return td;
 }
 
 // 칸 하나(<th> 또는 <td>)를 만든다. 계획 이름처럼 사용자가 쓴 글자도 있어서 textContent로 넣는다.
@@ -261,23 +356,32 @@ function renderCompareTable() {
       const result = results[index];
       // 저장된 계획인데 입력이 빠져 계산이 안 되면(드문 경우) 칸에 안내만 쓴다.
       const text = result.ok ? row.value(plan, result) : '계산할 정보가 부족해요';
-      const td = createCell('td', text);
+      // 여러 줄(자산이 바닥난 '결과' 칸): 첫 줄은 결과, 나머지는 작은 글씨 설명.
+      const td = Array.isArray(text) ? createLinesCell(text, 'main-line', 'sub-line') : createCell('td', text);
       if (row.label === '결과' && result.ok) {
-        td.className = result.lastsUntilEnd ? 'result-ok' : 'result-short';
+        td.classList.add(result.lastsUntilEnd ? 'result-ok' : 'result-short');
       }
-      // 숫자가 앞서는 칸: 배경색 + 줄마다 정한 글자(예: '부담 적음'). 색만으로 구분하지 않도록 글자도 붙인다.
+      // 숫자가 앞서는 칸: 배경색 + 줄마다 정한 글자(예: '여유', '더 일찍'). 색만으로 구분하지 않도록 글자도 붙인다.
       if (index === betterIndex) {
         td.classList.add('is-better');
-        const badge = document.createElement('span');
-        badge.className = 'better-badge';
-        badge.textContent = row.badge;
-        td.append(' ', badge);
+        addBadge(td, row.badge);
       }
       tr.append(td);
     });
 
     tbody.append(tr);
   });
+
+  // 맨 아래 '추천' 줄: 두 칸을 합쳐(colSpan) 두 계획을 함께 보고 쓴 문장을 한 줄씩 넣는다.
+  const recommendRow = document.createElement('tr');
+  const recommendTh = createCell('th', '추천');
+  recommendTh.scope = 'row';
+  const lines = recommendLines(plans, results);
+  const recommendTd = createLinesCell(lines, 'rec-line', 'rec-line');
+  recommendTd.colSpan = 2;
+  recommendTd.className = 'recommend';
+  recommendRow.append(recommendTh, recommendTd);
+  tbody.append(recommendRow);
 
   table.append(thead, tbody);
 
@@ -292,7 +396,7 @@ function renderCompareTable() {
 
   const note = document.createElement('p');
   note.className = 'compare-note';
-  note.textContent = '‘부담 적음’, ‘더 일찍’ 같은 표시는 숫자만 비교한 거예요. 어느 계획이 더 좋다는 뜻은 아니에요. ' +
+  note.textContent = '‘여유’, ‘더 일찍’ 같은 표시는 숫자만 비교한 거예요. 어느 계획이 더 좋다는 뜻은 아니에요. ' +
     '입력한 가정으로 계산한 참고용 결과이며, 확정된 은퇴 날짜나 투자 성공 확률이 아니에요.';
 
   compareTable.replaceChildren(title, wrapper, note);

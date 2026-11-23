@@ -38,6 +38,12 @@
   .table.compare th,.table.compare td{padding:10px;font-size:13px}
 }
 .table.compare tbody tr:last-child>*{border-bottom:0}
+/* 자산이 바닥난 결과 칸: 첫 줄은 빨간 굵은 글씨(.result-short), 아래 설명은 작은 보통 글씨 */
+.table.compare td .main-line{display:block}
+.table.compare td .sub-line{display:block;margin-top:6px;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink)}
+/* 맨 아래 추천 줄: 두 칸을 합친 칸에 한 줄씩 */
+.table.compare td.recommend .rec-line{display:block;line-height:1.6}
+.table.compare td.recommend .rec-line+.rec-line{margin-top:6px}
 .result-ok{color:var(--ink);font-weight:700}
 .result-short{color:var(--danger);font-weight:700}
 .table.compare td.is-better{background:var(--selected)}
