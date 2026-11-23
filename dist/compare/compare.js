@@ -141,32 +141,37 @@ const compareTable = document.getElementById('compare-table');
 
 // 표의 줄 목록. 줄 이름(label)과, 계획 하나로 그 칸에 들어갈 글자를 만드는 함수(value)의 짝이다.
 // plan은 저장한 계획, result는 FireCalc.simulate(plan)의 결과.
-// (선택 기능) score와 prefer가 있는 줄은 두 계획 중 더 유리한 칸을 강조한다.
-//   score: 비교에 쓸 숫자 / prefer: 'low'면 작은 쪽이, 'high'면 큰 쪽이 유리
+// (선택 기능) score와 prefer가 있는 줄은 두 계획 중 숫자가 앞서는 칸에 표시(badge)를 붙인다.
+//   score: 비교에 쓸 숫자 / prefer: 'low'면 작은 쪽, 'high'면 큰 쪽에 표시
+//   badge: 그 칸에 붙일 글자. '좋은 계획'이 아니라 무엇이 다른지만 알려주는 말로 쓴다.
 const COMPARE_ROWS = [
   {
     label: '월평균 생활비',
     value: function (plan, result) { return FireCalc.formatMoney(result.monthlyCost); },
     score: function (plan, result) { return result.monthlyCost; },
-    prefer: 'low'
+    prefer: 'low',
+    badge: '부담 적음'
   },
   {
     label: '1년 생활비',
     value: function (plan, result) { return FireCalc.formatMoney(result.annualCost); },
     score: function (plan, result) { return result.annualCost; },
-    prefer: 'low'
+    prefer: 'low',
+    badge: '부담 적음'
   },
   {
     label: '희망 은퇴 나이',
     value: function (plan) { return plan.finance.retireAge + '세'; },
     score: function (plan) { return plan.finance.retireAge; },
-    prefer: 'low'
+    prefer: 'low',
+    badge: '더 일찍'
   },
   {
     label: '은퇴 시점 자산',
     value: function (plan, result) { return FireCalc.formatMoney(result.assetsAtRetire); },
     score: function (plan, result) { return result.assetsAtRetire; },
-    prefer: 'high'
+    prefer: 'high',
+    badge: '더 많음'
   },
   {
     label: '국민연금',
@@ -183,13 +188,14 @@ const COMPARE_ROWS = [
       if (result.lastsUntilEnd) return plan.finance.endAge + '세까지 유지';
       return result.depletedAge + '세에 자산 소진';
     },
-    // 끝까지 유지되면 아주 큰 점수(1000), 아니면 소진 나이. 둘 다 소진이면 더 늦게 소진되는 쪽이 유리.
+    // 끝까지 유지되면 아주 큰 점수(1000), 아니면 소진 나이. 둘 다 소진이면 더 늦게 소진되는 쪽에 표시.
     score: function (plan, result) { return result.lastsUntilEnd ? 1000 : result.depletedAge; },
-    prefer: 'high'
+    prefer: 'high',
+    badge: '더 오래 감'
   }
 ];
 
-// 두 계획 중 더 유리한 쪽의 번호(0 또는 1)를 돌려준다. 값이 같거나 비교할 수 없으면 -1.
+// 두 계획 중 표시를 붙일 쪽의 번호(0 또는 1)를 돌려준다. 값이 같거나 비교할 수 없으면 -1.
 function findBetterIndex(row, plans, results) {
   if (!row.score) return -1;
   if (!results[0].ok || !results[1].ok) return -1;
@@ -259,12 +265,12 @@ function renderCompareTable() {
       if (row.label === '결과' && result.ok) {
         td.className = result.lastsUntilEnd ? 'result-ok' : 'result-short';
       }
-      // 더 유리한 칸: 배경색 + '유리' 표시. 색만으로 구분하지 않도록 글자도 붙인다.
+      // 숫자가 앞서는 칸: 배경색 + 줄마다 정한 글자(예: '부담 적음'). 색만으로 구분하지 않도록 글자도 붙인다.
       if (index === betterIndex) {
         td.classList.add('is-better');
         const badge = document.createElement('span');
         badge.className = 'better-badge';
-        badge.textContent = '유리';
+        badge.textContent = row.badge;
         td.append(' ', badge);
       }
       tr.append(td);
@@ -286,7 +292,7 @@ function renderCompareTable() {
 
   const note = document.createElement('p');
   note.className = 'compare-note';
-  note.textContent = '‘유리’는 숫자만 비교한 표시예요(생활비는 적을수록, 은퇴 나이는 빠를수록, 자산은 많을수록). ' +
+  note.textContent = '‘부담 적음’, ‘더 일찍’ 같은 표시는 숫자만 비교한 거예요. 어느 계획이 더 좋다는 뜻은 아니에요. ' +
     '입력한 가정으로 계산한 참고용 결과이며, 확정된 은퇴 날짜나 투자 성공 확률이 아니에요.';
 
   compareTable.replaceChildren(title, wrapper, note);
