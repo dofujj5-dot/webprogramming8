@@ -67,10 +67,11 @@ FireData.defaultFinance
 FireData.sampleFinance   // 미리보기·테스트용 예시 값
 // { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
 //   returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
-FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나이', unit: '세' }
+FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나이(만 나이)', unit: '세' }
 FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true }
 // optional: true인 칸(국민연금 2개)은 비워도 됩니다. 비우면 연금 0원, 시작 나이 65세로 계산.
 // integer: true인 칸(나이 4개)은 정수만 받습니다. 30.5처럼 입력하면 입력 검사에서 막습니다.
+// label은 오류 문구에 들어가는 칸 이름입니다. 내 정보 입력 화면의 입력칸 이름과 같게 둡니다.
 FireData.budgetLimits.essential  // 월 기본 생활비 슬라이더 범위 { min: 50, max: 400, step: 10 } (홈·결과 화면과 같음)
 FireData.customActivityLimits  // 직접 추가하는 활동의 입력 범위
 // { nameMaxLength: 20, maxCount: 10, cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } } }
@@ -121,7 +122,7 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 | `FireCalc.activitiesCost(ids, customActivities)` | `{ monthly, yearly, monthlyAverage }` 고른 활동 비용 합계 |
 | `FireCalc.budgetFromActivities(ids, essential, customActivities)` | 고른 활동으로 만든 budget `{ essential, hobby, travel }`. 월 비용은 hobby, 1년 비용은 travel에 더함 |
 | `FireCalc.validateCustomActivity(활동, customActivities)` | `{ ok, errors }` 직접 추가 입력 검사. 활동 `{ name, costType, cost }`, errors 칸: `count`·`name`·`costType`·`cost` |
-| `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이를 입력해 주세요.' }` |
+| `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이(만 나이)를 입력해 주세요.' }` |
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
 | `FireCalc.findRequiredSaving(plan)` | 희망 은퇴 나이에 은퇴해도 계획 종료 나이까지 유지되는 최소 월 저축액(만원, 1만 원 단위). 월 저축 입력 최댓값(1억 원)으로도 안 되면 `null` |

@@ -38,8 +38,10 @@ window.FireCalc = (function () {
   }
 
   // 받침 유무에 맞춰 조사를 붙인다. withJosa('현재 나이', '을', '를') → '현재 나이를'
+  // 끝에 괄호 설명이 있으면 괄호 앞 글자로 정한다. withJosa('현재 나이(만 나이)', '을', '를') → '현재 나이(만 나이)를'
   function withJosa(word, withBatchim, withoutBatchim) {
-    const code = word.charCodeAt(word.length - 1) - 0xac00;
+    const base = word.replace(/\s*\([^)]*\)$/, '');
+    const code = base.charCodeAt(base.length - 1) - 0xac00;
     const hasBatchim = code >= 0 && code <= 11171 && code % 28 !== 0;
     return word + (hasBatchim ? withBatchim : withoutBatchim);
   }
