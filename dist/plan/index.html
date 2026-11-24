@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="현재 자산과 저축할 수 있는 금액을 입력하면, 원하는 생활을 언제부터 할 수 있는지 계산해요.">
+  <meta name="description" content="현재 자산과 저축할 수 있는 금액을 입력하면, 원하는 생활을 언제부터 할 수 있는지 계산합니다.">
   <title>내 정보 입력 — FIRE DAY</title>
 
   <link rel="stylesheet" href="../common/base.css">
@@ -23,8 +23,8 @@
     <section class="page-hero">
       <div class="container">
         <p class="eyebrow">STEP 2 · 내 정보 입력</p>
-        <h1>은퇴 계획에 필요한 정보를 입력해 주세요</h1>
-        <p>현재 자산과 저축할 수 있는 금액을 입력하면, 원하는 생활을 언제부터 할 수 있는지 계산해요.</p>
+        <h1>은퇴 계획에 필요한 정보 입력</h1>
+        <p>현재 자산과 저축할 수 있는 금액을 입력하면, 원하는 생활을 언제부터 할 수 있는지 계산합니다.</p>
       </div>
     </section>
 
@@ -36,7 +36,7 @@
         </aside>
 
         <form id="finance-form" class="card" novalidate>
-          <p class="hint">국민연금 항목을 제외한 모든 정보는 필수 입력 항목입니다.</p>
+          <p class="hint form-note">국민연금을 제외한 모든 항목은 필수입니다.</p>
           <div class="field">
             <label for="age">현재 나이(만 나이)</label>
             <div class="input-with-unit">
@@ -75,7 +75,7 @@
               <span>만원</span>
             </div>
             <p class="hint" id="assets-hint">
-              예금·투자 등 바로 꺼내 쓸 수 있는 돈만 적어요. 지금 사는 집처럼 팔지 않을 자산은 빼요.
+              예금·투자 등 바로 꺼내 쓸 수 있는 돈만 입력. 지금 사는 집처럼 팔지 않을 자산은 제외.
             </p>
             <p class="error-text" id="assets-error" hidden></p>
           </div>
@@ -138,7 +138,7 @@
               <span>세</span>
             </div>
             <p class="hint" id="endAge-hint">
-              입력한 나이까지 은퇴 자금으로 생활비를 충당할 수 있는지 계산해요. (기본값: 90세)
+              입력한 나이까지 은퇴 자금으로 생활비를 충당할 수 있는지 계산 (기본값: 90세)
             </p>
             <p class="error-text" id="endAge-error" hidden></p>
           </div>
@@ -160,7 +160,7 @@
               <span>%</span>
             </div>
             <p class="hint" id="returnRate-hint">
-              물가 상승률을 뺀 수익률이에요. 예: 예금 이자 3% − 물가 2% = 1% (기본 2)
+              물가 상승률을 뺀 수익률. 예: 예금 이자 3% − 물가 2% = 1% (기본 2)
             </p>
             <p class="error-text" id="returnRate-error" hidden></p>
           </div>
@@ -184,7 +184,7 @@
                 <span>만원</span>
               </div>
               <p class="hint" id="pensionMonthly-hint">
-                국민연금공단 '내 연금 알아보기'에서 예상액을 확인할 수 있어요. 모르면 비워 두세요(0원으로 계산).
+                국민연금공단 '내 연금 알아보기'에서 예상액 확인 가능. 모르면 빈칸(0원으로 계산).
               </p>
               <p class="error-text" id="pensionMonthly-error" hidden></p>
             </div>
@@ -205,7 +205,7 @@
                 <span>세</span>
               </div>
               <p class="hint" id="pensionStartAge-hint">
-                1969년 이후 출생자는 보통 65세예요 (기본 65)
+                1969년 이후 출생자는 보통 65세 (기본 65)
               </p>
               <p class="error-text" id="pensionStartAge-error" hidden></p>
             </div>

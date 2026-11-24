@@ -53,7 +53,7 @@
     target.outerHTML =
       '<footer class="container footer">' +
       '<a class="brand footer-brand" href="' + urlOf('home/index.html') + '">FIRE DAY<span class="brand-period">.</span></a>' +
-      '<p>나답게 사는 하루를 준비합니다. 모든 금액은 체험용 예시이며 실제 투자 조언이 아니에요.</p>' +
+      '<p>나답게 사는 하루를 준비합니다. 모든 금액은 체험용 예시이며 실제 투자 조언이 아닙니다.</p>' +
       credit +
       '<span>© 2026 FIRE DAY · 숭실대학교 웹프로그래밍 팀 프로젝트</span>' +
       '</footer>';

@@ -81,13 +81,13 @@ function renderPlanList() {
     checkStatus.textContent = '';
     planList.innerHTML =
       '<div class="empty-state">' +
-        '<p>저장한 계획이 없어요.</p>' +
-        '<p>결과 페이지에서 계획을 저장해 보세요.</p>' +
+        '<p>저장한 계획 없음</p>' +
+        '<p>결과 페이지에서 계획을 저장하면 여기에 표시됩니다.</p>' +
         '<div class="empty-actions">' +
           '<a class="button button-dark button-small" href="../result/index.html">결과 보기로 가기</a>' +
-          '<button type="button" class="button button-lime button-small" data-action="sample">예시 계획 3개 넣어 보기</button>' +
+          '<button type="button" class="button button-lime button-small" data-action="sample">예시 계획 3개 넣기</button>' +
         '</div>' +
-        '<p class="empty-hint">예시 계획은 이 브라우저에만 저장돼요. 필요 없으면 [삭제]로 지우면 돼요.</p>' +
+        '<p class="empty-hint">예시 계획은 이 브라우저에만 저장됩니다. 필요 없으면 [삭제]로 지우면 됩니다.</p>' +
       '</div>';
     return;
   }
@@ -108,11 +108,11 @@ const checkStatus = document.getElementById('check-status');
 function updateCheckStatus(tooMany) {
   checkStatus.classList.toggle('is-warning', tooMany);
   if (tooMany) {
-    checkStatus.textContent = '비교는 ' + MAX_CHECKED + '개까지 고를 수 있어요. 다른 계획의 체크를 먼저 풀어 주세요.';
+    checkStatus.textContent = '비교는 ' + MAX_CHECKED + '개까지 가능합니다. 다른 계획의 체크를 먼저 해제해 주십시오.';
   } else if (checkedIds.length < MAX_CHECKED) {
-    checkStatus.textContent = '비교할 계획을 ' + MAX_CHECKED + '개 골라 주세요. (' + checkedIds.length + '/' + MAX_CHECKED + ')';
+    checkStatus.textContent = '비교할 계획 ' + MAX_CHECKED + '개 선택 (' + checkedIds.length + '/' + MAX_CHECKED + ')';
   } else {
-    checkStatus.textContent = '2개를 골랐어요. 아래에서 비교해 보세요. (' + checkedIds.length + '/' + MAX_CHECKED + ')';
+    checkStatus.textContent = '2개 선택 완료 · 아래 비교표 참고 (' + checkedIds.length + '/' + MAX_CHECKED + ')';
   }
 }
 
@@ -195,19 +195,19 @@ function fixTips(plan) {
   const tips = [];
   const earliestAge = FireCalc.findEarliestRetireAge(plan);
   if (earliestAge !== null) {
-    tips.push(earliestAge + '세에 은퇴하면 ' + plan.finance.endAge + '세까지 유지돼요');
+    tips.push(earliestAge + '세에 은퇴하면 ' + plan.finance.endAge + '세까지 유지');
   }
   const requiredSaving = FireCalc.findRequiredSaving(plan);
   if (requiredSaving !== null) {
     const more = requiredSaving - plan.finance.monthlySaving;
     tips.push((tips.length > 0 ? '또는 ' : '') + '매달 ' + FireCalc.formatMoney(more) + ' 더 모으면 ' +
-      plan.finance.retireAge + '세 은퇴도 가능해요');
+      plan.finance.retireAge + '세 은퇴도 가능');
   }
-  if (tips.length === 0) tips.push('생활비를 줄이거나 다시 계획해 보세요');
+  if (tips.length === 0) tips.push('생활비 축소 또는 계획 재검토 필요');
   return tips;
 }
 
-// 표 맨 아래 '추천' 줄: 계획마다 한 줄씩 "왼쪽 계획은 ○○을 원할 때 좋아요"처럼 알려준다.
+// 표 맨 아래 '추천' 줄: 계획마다 한 줄씩 "왼쪽 계획: ○○을 원할 때 적합"처럼 알려준다.
 // 규칙마다 good(그 계획이 앞설 때 좋은 점), score(계획 하나의 숫자), prefer('low'면 작은 쪽, 'high'면 큰 쪽)를 쓴다.
 // 어느 쪽이 앞서는지는 findBetterIndex를 그대로 다시 쓰고, 두 계획이 같은 규칙은 뺀다.
 const RECOMMEND_RULES = [
@@ -241,7 +241,7 @@ function objectParticle(word) {
 }
 
 function recommendLines(plans, results) {
-  if (!results[0].ok || !results[1].ok) return ['계산할 정보가 부족해요'];
+  if (!results[0].ok || !results[1].ok) return ['계산할 정보 부족'];
 
   // 계획마다 앞서는 점을 모은다.
   const goods = [[], []];
@@ -252,7 +252,7 @@ function recommendLines(plans, results) {
 
   // 둘 다 끝까지 유지되고 앞서는 점도 없으면 한 줄로 끝낸다.
   if (results[0].lastsUntilEnd && results[1].lastsUntilEnd && goods[0].length === 0 && goods[1].length === 0) {
-    return ['두 계획의 차이가 거의 없어요'];
+    return ['두 계획의 차이 거의 없음'];
   }
 
   return plans.map(function (plan, index) {
@@ -260,13 +260,13 @@ function recommendLines(plans, results) {
     const result = results[index];
     // 자산이 바닥나는 계획은 추천하지 않고, 결과 칸의 방법을 보라고 안내한다.
     if (!result.lastsUntilEnd) {
-      return side + ' 계획은 ' + result.depletedAge + '세에 자산이 바닥나서 지금 그대로는 추천하기 어려워요';
+      return side + ' 계획: ' + result.depletedAge + '세에 자산 소진, 지금 그대로는 추천하기 어려움';
     }
     if (goods[index].length === 0) {
-      return side + ' 계획은 다른 계획보다 앞서는 점이 없어요';
+      return side + ' 계획: 다른 계획보다 앞서는 점 없음';
     }
     const list = goods[index].join(', ');
-    return side + ' 계획은 ' + list + objectParticle(list) + ' 원할 때 좋아요';
+    return side + ' 계획: ' + list + objectParticle(list) + ' 원할 때 적합';
   });
 }
 
@@ -355,7 +355,7 @@ function renderCompareTable() {
     plans.forEach(function (plan, index) {
       const result = results[index];
       // 저장된 계획인데 입력이 빠져 계산이 안 되면(드문 경우) 칸에 안내만 쓴다.
-      const text = result.ok ? row.value(plan, result) : '계산할 정보가 부족해요';
+      const text = result.ok ? row.value(plan, result) : '계산할 정보 부족';
       // 여러 줄(자산이 바닥난 '결과' 칸): 첫 줄은 결과, 나머지는 작은 글씨 설명.
       const td = Array.isArray(text) ? createLinesCell(text, 'main-line', 'sub-line') : createCell('td', text);
       if (row.label === '결과' && result.ok) {
@@ -396,8 +396,8 @@ function renderCompareTable() {
 
   const note = document.createElement('p');
   note.className = 'compare-note';
-  note.textContent = '‘여유’, ‘더 일찍’ 같은 표시는 숫자만 비교한 거예요. 어느 계획이 더 좋다는 뜻은 아니에요. ' +
-    '입력한 가정으로 계산한 참고용 결과이며, 확정된 은퇴 날짜나 투자 성공 확률이 아니에요.';
+  note.textContent = '‘여유’, ‘더 일찍’ 같은 표시는 숫자만 비교한 것이며, 어느 계획이 더 좋다는 뜻은 아닙니다. ' +
+    '입력한 가정으로 계산한 참고용 결과로, 확정된 은퇴 날짜나 투자 성공 확률이 아닙니다.';
 
   compareTable.replaceChildren(title, wrapper, note);
 }
@@ -448,7 +448,7 @@ planList.addEventListener('click', function (event) {
 
   if (button.dataset.action === 'delete') {
     // 실수로 지우지 않도록 한 번 묻는다. '취소'를 누르면 아무것도 하지 않는다.
-    const ok = confirm('"' + plan.name + '" 계획을 삭제할까요?\n삭제하면 되돌릴 수 없어요.');
+    const ok = confirm('"' + plan.name + '" 계획을 삭제하시겠습니까?\n삭제하면 되돌릴 수 없습니다.');
     if (!ok) return;
     FireStore.deletePlan(plan.id);
     renderPlanList(); // 목록·체크 안내·비교표를 모두 새로 그린다

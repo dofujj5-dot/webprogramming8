@@ -91,25 +91,25 @@ test('유지되는 기본 생활비: 수익률 0% 손계산과 같음 (5,000만 
 test('입력 검사: 빈칸·범위·나이 순서·소수 나이를 막음', () => {
   const ok = { age: 30, assets: 0, monthlySaving: 0, retireAge: 50, endAge: 90, returnRate: 2 };
   assert.equal(C.validateFinance(ok).ok, true);
-  assert.equal(C.validateFinance({ ...ok, age: '' }).errors.age, '현재 나이(만 나이)를 입력해 주세요.');
-  assert.equal(C.validateFinance({ ...ok, age: 10 }).errors.age, '현재 나이(만 나이)는 15~80세 사이로 입력해 주세요.');
-  assert.equal(C.validateFinance({ ...ok, retireAge: 30 }).errors.retireAge, '희망 은퇴 나이는 현재 나이보다 커야 해요.');
-  assert.equal(C.validateFinance({ ...ok, endAge: 50 }).errors.endAge, '계획 종료 나이는 희망 은퇴 나이보다 커야 해요.');
-  assert.equal(C.validateFinance({ ...ok, age: 30.5 }).errors.age, '현재 나이(만 나이)는 1세 단위(정수)로 입력해 주세요.');
-  assert.equal(C.validateFinance({ ...ok, pensionStartAge: 64.5 }).errors.pensionStartAge, '국민연금 수령 시작 나이는 1세 단위(정수)로 입력해 주세요.');
+  assert.equal(C.validateFinance({ ...ok, age: '' }).errors.age, '현재 나이(만 나이)를 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, age: 10 }).errors.age, '현재 나이(만 나이)는 15~80세 사이로 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, retireAge: 30 }).errors.retireAge, '희망 은퇴 나이는 현재 나이보다 커야 합니다.');
+  assert.equal(C.validateFinance({ ...ok, endAge: 50 }).errors.endAge, '계획 종료 나이는 희망 은퇴 나이보다 커야 합니다.');
+  assert.equal(C.validateFinance({ ...ok, age: 30.5 }).errors.age, '현재 나이(만 나이)는 1세 단위(정수)로 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, pensionStartAge: 64.5 }).errors.pensionStartAge, '국민연금 수령 시작 나이는 1세 단위(정수)로 입력해 주십시오.');
   assert.equal(C.validateFinance({ ...ok, pensionMonthly: '', pensionStartAge: '' }).ok, true, '국민연금은 비워도 됨');
-  assert.equal(C.validateFinance({ ...ok, pensionMonthly: 'abc' }).errors.pensionMonthly, '국민연금 예상 월 수령액은 숫자로 입력해 주세요.', '선택 칸이라도 잘못 쓴 값은 막음');
-  assert.equal(C.validateFinance({ ...ok, age: NaN }).errors.age, '현재 나이(만 나이)는 숫자로 입력해 주세요.');
+  assert.equal(C.validateFinance({ ...ok, pensionMonthly: 'abc' }).errors.pensionMonthly, '국민연금 예상 월 수령액은 숫자로 입력해 주십시오.', '선택 칸이라도 잘못 쓴 값은 막음');
+  assert.equal(C.validateFinance({ ...ok, age: NaN }).errors.age, '현재 나이(만 나이)는 숫자로 입력해 주십시오.');
   assert.equal(C.simulate(plan({ age: 30.5 })).ok, false, '소수 나이는 계산하지 않음');
   // 칸 이름은 내 정보 입력 화면과 같고, 받침에 맞는 조사가 붙음
   const empty = C.validateFinance({ age: '', assets: '', monthlySaving: '', retireAge: '', endAge: '', returnRate: '' }).errors;
-  assert.equal(empty.assets, '현재 보유한 금융자산을 입력해 주세요.');
-  assert.equal(empty.monthlySaving, '매달 저축 가능한 금액을 입력해 주세요.');
-  assert.equal(empty.retireAge, '희망 은퇴 나이를 입력해 주세요.');
-  assert.equal(empty.endAge, '계획 종료 나이를 입력해 주세요.');
-  assert.equal(empty.returnRate, '물가를 반영한 예상 연 수익률을 입력해 주세요.');
-  assert.equal(C.validateFinance({ ...ok, returnRate: 11 }).errors.returnRate, '물가를 반영한 예상 연 수익률은 -5~10% 사이로 입력해 주세요.');
-  assert.equal(C.validateFinance({ ...ok, pensionMonthly: 600 }).errors.pensionMonthly, '국민연금 예상 월 수령액은 0~500만원 사이로 입력해 주세요.');
+  assert.equal(empty.assets, '현재 보유한 금융자산을 입력해 주십시오.');
+  assert.equal(empty.monthlySaving, '매달 저축 가능한 금액을 입력해 주십시오.');
+  assert.equal(empty.retireAge, '희망 은퇴 나이를 입력해 주십시오.');
+  assert.equal(empty.endAge, '계획 종료 나이를 입력해 주십시오.');
+  assert.equal(empty.returnRate, '물가를 반영한 예상 연 수익률을 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, returnRate: 11 }).errors.returnRate, '물가를 반영한 예상 연 수익률은 -5~10% 사이로 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, pensionMonthly: 600 }).errors.pensionMonthly, '국민연금 예상 월 수령액은 0~500만원 사이로 입력해 주십시오.');
 });
 
 test('금액 표시', () => {
@@ -137,15 +137,15 @@ test('직접 추가한 활동: 비용 합계·생활비 반영, 입력 검사, �
 
   const ok = (a, list = custom) => C.validateCustomActivity(a, list);
   assert.equal(ok({ name: '서핑', costType: 'monthly', cost: '0' }).ok, true);
-  assert.equal(ok({ name: '  ', costType: 'monthly', cost: 5 }).errors.name, '활동 이름을 입력해 주세요.');
-  assert.equal(ok({ name: '가'.repeat(21), costType: 'monthly', cost: 5 }).errors.name, '활동 이름은 20자까지 쓸 수 있어요.');
-  assert.equal(ok({ name: '동네 카페', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있어요.');
-  assert.equal(ok({ name: '캠핑', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있어요.');
-  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: '' }).errors.cost, '비용을 입력해 주세요. 돈이 들지 않으면 0을 입력해요.');
-  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: 301 }).errors.cost, '한 달 비용은 0~300만 원 사이로 입력해 주세요.');
+  assert.equal(ok({ name: '  ', costType: 'monthly', cost: 5 }).errors.name, '활동 이름을 입력해 주십시오.');
+  assert.equal(ok({ name: '가'.repeat(21), costType: 'monthly', cost: 5 }).errors.name, '활동 이름은 20자까지입니다.');
+  assert.equal(ok({ name: '동네 카페', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있습니다.');
+  assert.equal(ok({ name: '캠핑', costType: 'monthly', cost: 5 }).errors.name, '같은 이름의 활동이 이미 있습니다.');
+  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: '' }).errors.cost, '비용을 입력해 주십시오. 돈이 들지 않으면 0을 입력합니다.');
+  assert.equal(ok({ name: '서핑', costType: 'monthly', cost: 301 }).errors.cost, '한 달 비용은 0~300만 원 사이로 입력해 주십시오.');
   assert.equal(ok({ name: '서핑', costType: 'yearly', cost: 3000 }).ok, true);
-  assert.equal(ok({ name: '서핑', costType: 'yearly', cost: -1 }).errors.cost, '1년 비용은 0~3,000만 원 사이로 입력해 주세요.');
-  assert.equal(ok({ name: '서핑', costType: 'daily', cost: 1 }).errors.costType, '한 달 비용인지 1년 비용인지 골라 주세요.');
+  assert.equal(ok({ name: '서핑', costType: 'yearly', cost: -1 }).errors.cost, '1년 비용은 0~3,000만 원 사이로 입력해 주십시오.');
+  assert.equal(ok({ name: '서핑', costType: 'daily', cost: 1 }).errors.costType, '한 달 비용인지 1년 비용인지 선택해 주십시오.');
   const ten = Array.from({ length: 10 }, (_, i) => ({ id: 'c' + i, name: '활동' + i }));
   assert.match(ok({ name: '서핑', costType: 'monthly', cost: 1 }, ten).errors.count, /10개까지/);
 

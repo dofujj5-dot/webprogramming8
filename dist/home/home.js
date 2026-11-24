@@ -40,7 +40,7 @@ function showLifestyle(key) {
     item.setAttribute('aria-pressed', String(selected));
   });
   document.getElementById('selected-life-name').textContent = selection.name;
-  document.getElementById('selection-hint').textContent = '‘' + selection.name + '’의 예시 예산을 선택했어요. 아래에서 내 생활에 맞게 바꿔보세요.';
+  document.getElementById('selection-hint').textContent = '‘' + selection.name + '’ 예시 예산 적용 · 아래에서 내 생활에 맞게 조정';
 }
 
 document.querySelectorAll('[data-life]').forEach((card) => {

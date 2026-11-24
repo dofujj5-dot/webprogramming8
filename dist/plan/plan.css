@@ -88,6 +88,11 @@
   color: var(--danger);
 }
 
+/* 폼 맨 위 필수 항목 안내와 첫 입력칸 사이 간격 (11/24, 이도훈) */
+#finance-form .form-note {
+  margin: 0 0 20px;
+}
+
 #finance-form .error-text[hidden] {
   display: none;
 }

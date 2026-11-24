@@ -48,7 +48,7 @@ function renderBudget(budget) {
     </dl>
 
     <p class="budget-note">
-      월평균 생활비에는 여행비를 12개월로 나눈 금액도 포함돼요.
+      월평균 생활비에는 여행비를 12개월로 나눈 금액도 포함됩니다.
     </p>
 
     <a

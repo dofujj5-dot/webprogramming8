@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지, 희망 나이에 은퇴하려면 매달 얼마를 저축해야 하는지 계산해요.">
+  <meta name="description" content="입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지, 희망 나이에 은퇴하려면 매달 얼마를 저축해야 하는지 계산합니다.">
   <title>결과 보기 — FIRE DAY</title>
   <link rel="stylesheet" href="../common/base.css">
   <link rel="stylesheet" href="result.css">
@@ -23,8 +23,8 @@
         <!-- 인쇄할 때만 보이는 줄 (헤더 대신 사이트 이름과 출력 날짜) -->
         <p class="print-only print-meta" id="print-meta">FIRE DAY</p>
         <p class="eyebrow">STEP 3 · 결과 보기</p>
-        <h1>원하는 생활, 언제부터 가능할까요?</h1>
-        <p>입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지 계산했어요.</p>
+        <h1>원하는 생활, 언제부터 가능한가?</h1>
+        <p>입력한 생활비와 재정 정보로 계획 종료 나이까지 자산이 유지되는지 계산한 결과입니다.</p>
       </div>
     </section>
 
@@ -32,10 +32,10 @@
       <div class="container">
         <!-- 정보가 덜 입력됐을 때 -->
         <div id="result-empty" class="empty-state" hidden>
-          <p class="empty-title">아직 계산할 정보가 부족해요.</p>
-          <p id="result-empty-detail">현재 나이, 자산, 월 저축액, 희망 은퇴 나이를 먼저 입력해 주세요.</p>
+          <p class="empty-title">계산할 정보 부족</p>
+          <p id="result-empty-detail">현재 나이, 자산, 월 저축액, 희망 은퇴 나이를 먼저 입력해 주십시오.</p>
           <div class="empty-actions">
-            <a class="button button-dark" href="../plan/index.html">내 정보 입력하러 가기</a>
+            <a class="button button-dark" href="../plan/index.html">내 정보 입력으로 이동</a>
             <button type="button" class="button button-outline" id="use-sample">예시 값으로 미리보기</button>
           </div>
           <p class="empty-sample-note" id="sample-values"></p>
@@ -43,7 +43,7 @@
 
         <div id="result-content" hidden>
           <p class="notice sample-notice" id="sample-notice" hidden>
-            <span class="example-badge">예시</span> 예시 값으로 계산한 결과예요. <a href="../plan/index.html">내 정보 입력</a>에서 내 값으로 바꿔 보세요.
+            <span class="example-badge">예시</span> 예시 값으로 계산한 결과입니다. <a href="../plan/index.html">내 정보 입력</a>에서 내 값으로 바꿀 수 있습니다.
           </p>
           <!-- 결과 한 줄 요약 -->
           <section class="verdict" aria-live="polite">
@@ -90,8 +90,8 @@
           <div class="result-grid">
             <!-- 은퇴 나이·생활비 바꿔보기 -->
             <section class="card retire-card" aria-labelledby="retire-title">
-              <h2 id="retire-title" class="card-title">은퇴 나이·생활비 바꿔보기</h2>
-              <p class="card-desc">은퇴 나이나 기본 생활비를 움직이면 결과가 바로 다시 계산돼요. 맨 위 제안은 하나만 바꾼 값이고, 여기서는 둘을 함께 바꿔 볼 수 있어요. 바꾼 값은 지금 계획에 반영돼요.</p>
+              <h2 id="retire-title" class="card-title">은퇴 나이·생활비 조정</h2>
+              <p class="card-desc">슬라이더를 움직이면 결과를 다시 계산합니다. 맨 위 제안과 달리 두 값을 함께 바꿀 수 있고, 바꾼 값은 지금 계획에 반영됩니다.</p>
               <div class="retire-control">
                 <label for="retire-age">희망 은퇴 나이</label>
                 <output id="retire-age-value" for="retire-age"></output>
@@ -134,13 +134,13 @@
             <h2 id="checkpoint-title" class="card-title">중간 점검표</h2>
             <p class="card-desc" id="checkpoint-desc"></p>
             <ol class="checkpoints" id="checkpoints"></ol>
-            <p class="checkpoint-note">금액은 지금 돈 가치예요. 그때 실제로 통장에 있을 금액은 물가가 오른 만큼 더 커요.</p>
+            <p class="checkpoint-note">금액은 지금 돈 가치 기준입니다. 그때 실제 통장 금액은 물가가 오른 만큼 더 큽니다.</p>
             <p class="checkpoint-warn" id="checkpoint-warn" hidden></p>
           </section>
 
           <!-- 수익률이 낮아지면? (보수적인 경우) -->
           <section class="card lower-card" aria-labelledby="lower-title">
-            <h2 id="lower-title" class="card-title">수익률이 낮아도 괜찮을까요?</h2>
+            <h2 id="lower-title" class="card-title">수익률이 낮을 때</h2>
             <p class="card-desc" id="lower-desc"></p>
             <div class="table-scroll"><table class="table lower-table" id="lower-table"></table></div>
             <p class="lower-verdict" id="lower-verdict" aria-live="polite"></p>
@@ -148,15 +148,15 @@
 
           <!-- 계산 가정 -->
           <section class="card assumptions" aria-labelledby="assumptions-title">
-            <h2 id="assumptions-title" class="card-title">이렇게 계산했어요</h2>
+            <h2 id="assumptions-title" class="card-title">계산 방법과 가정</h2>
             <ul id="result-assumptions"></ul>
-            <p class="assumptions-note">입력한 가정으로 계산한 참고용 결과예요. 확정된 은퇴 날짜나 투자 성공 확률이 아니에요.</p>
+            <p class="assumptions-note">입력한 가정으로 계산한 참고용 결과이며, 확정된 은퇴 날짜나 투자 성공 확률이 아닙니다.</p>
           </section>
 
           <!-- 계획 저장 -->
           <form id="save-plan-form" class="card save-card" novalidate>
-            <h2 class="card-title">이 계획 저장하기</h2>
-            <p class="card-desc">저장한 계획은 계획 비교 페이지에서 다른 계획과 나란히 볼 수 있어요.</p>
+            <h2 class="card-title">이 계획 저장</h2>
+            <p class="card-desc">저장한 계획은 계획 비교 페이지에서 다른 계획과 나란히 볼 수 있습니다.</p>
             <div class="save-row">
               <label class="visually-hidden" for="plan-name">계획 이름</label>
               <input class="input" id="plan-name" name="plan-name" maxlength="30" autocomplete="off">
@@ -164,14 +164,14 @@
             </div>
             <p class="save-status" id="save-status" aria-live="polite"></p>
             <div class="print-row">
-              <p>결과를 종이로 남기거나 PDF 파일로 저장할 수도 있어요. 인쇄 창에서 대상을 'PDF로 저장'으로 고르면 파일이 돼요.</p>
+              <p>인쇄 창에서 대상을 'PDF로 저장'으로 고르면 PDF 파일로 저장됩니다.</p>
               <button type="button" class="button button-small button-outline" id="print-result">인쇄·PDF로 저장</button>
             </div>
           </form>
         </div>
 
         <div class="page-actions">
-          <a class="button button-outline" href="../plan/index.html">← 정보 수정하기</a>
+          <a class="button button-outline" href="../plan/index.html">← 정보 수정</a>
           <a class="button button-dark" href="../compare/index.html">저장한 계획 비교 →</a>
         </div>
       </div>

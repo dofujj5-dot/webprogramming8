@@ -29,7 +29,7 @@ function renderSelectionSummary() {
   const costs = FireCalc.activitiesCost(selectedIds, customActivities);
 
   if (selectedIds.length === 0) {
-    selectionSummary.textContent = '아직 고른 활동이 없어요.';
+    selectionSummary.textContent = '선택한 활동 없음';
     return;
   }
 
@@ -47,7 +47,7 @@ function renderSelectionSummary() {
     line('summary-total', `월평균 생활비 ${money(FireCalc.monthlyCost(budget))} (주거·식비·교통 월 ${money(budget.essential)} 포함)`)
   ];
   if (draft.budget.hobby !== costs.monthly || draft.budget.travel !== costs.yearly) {
-    lines.push(line('summary-note', `전에 정한 취미·여가(월 ${money(draft.budget.hobby)})와 여행비(1년 ${money(draft.budget.travel)}) 대신 고른 활동의 비용으로 계산해요.`));
+    lines.push(line('summary-note', `전에 정한 취미·여가(월 ${money(draft.budget.hobby)})와 여행비(1년 ${money(draft.budget.travel)}) 대신 고른 활동의 비용으로 계산합니다.`));
   }
   selectionSummary.replaceChildren(...lines);
 }
@@ -199,7 +199,7 @@ customForm.addEventListener('submit', (event) => {
   showCategory(currentCategory === '전체' ? '전체' : CUSTOM_CATEGORY); // 새 카드가 보이게
   activityError.hidden = true;
   renderSelectionSummary();
-  customStatus.textContent = `‘${activity.name}’ 활동을 추가하고 선택했어요.`;
+  customStatus.textContent = `‘${activity.name}’ 추가·선택 완료`;
   customName.value = '';
   customCost.value = '';
   customName.focus();
@@ -224,7 +224,7 @@ function removeCustom(activity, item) {
   showCategory(customActivities.length === 0 && currentCategory === CUSTOM_CATEGORY ? '전체' : currentCategory);
   renderSelectionSummary();
   customStatus.classList.remove('is-error');
-  customStatus.textContent = `‘${activity.name}’ 활동을 지웠어요.`;
+  customStatus.textContent = `‘${activity.name}’ 삭제 완료`;
   customName.focus();
 }
 
@@ -233,7 +233,7 @@ customActivities.forEach(addCustomCard);
 // 하나 이상 골랐으면 선택 내용과 계산된 예산을 저장하고 다음 페이지로 이동한다.
 nextButton.addEventListener('click', () => {
   if (selectedIds.length === 0) {
-    activityError.textContent = '활동을 1개 이상 골라주세요.';
+    activityError.textContent = '활동을 1개 이상 선택해 주십시오.';
     activityError.hidden = false;
     return;
   }

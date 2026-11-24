@@ -10,18 +10,18 @@
 window.FireCalc = (function () {
   // 결과 화면에 보여줄 계산 가정. 국민연금 문장은 입력 여부에 따라 assumptionsFor()에서 바뀐다.
   const ASSUMPTIONS = [
-    '모든 금액은 지금 돈의 가치 기준이에요. 그래서 수익률도 물가 상승률을 뺀 실질 수익률로 계산해요. (예: 예금 이자 3% − 물가 2% = 실질 1%)',
-    '입력한 실질 수익률이 매년 똑같이 유지된다고 가정했어요. 실제로는 해마다 오르내리고, 손실이 나는 해도 있어요.',
-    '현재 자산은 바로 꺼내 쓸 수 있는 돈으로 보고 계산했어요. 지금 사는 집처럼 팔지 않을 자산은 넣지 않아야 해요.',
-    '은퇴 전에는 매달 월 저축액을 더하고, 은퇴 후에는 매달 월평균 생활비를 빼요. 1년 여행비는 12로 나눠 매달 빼요.',
-    '세금, 건강보험료, 나이가 들며 늘어나는 의료비, 집 구입 같은 큰 지출은 반영하지 않았어요.'
+    '모든 금액은 지금 돈 가치 기준입니다. 수익률도 물가 상승률을 뺀 실질 수익률을 씁니다. (예: 예금 이자 3% − 물가 2% = 실질 1%)',
+    '입력한 실질 수익률이 매년 똑같다고 가정합니다. 실제 수익률은 해마다 오르내리고 손실이 나는 해도 있습니다.',
+    '현재 자산은 바로 꺼내 쓸 수 있는 돈으로 봅니다. 지금 사는 집처럼 팔지 않을 자산은 넣지 않습니다.',
+    '은퇴 전에는 매달 월 저축액을 더하고, 은퇴 후에는 매달 월평균 생활비를 뺍니다. 1년 여행비는 12로 나눠 매달 뺍니다.',
+    '세금, 건강보험료, 나이가 들며 늘어나는 의료비, 집 구입 같은 큰 지출은 반영하지 않았습니다.'
   ];
 
   function assumptionsFor(finance) {
     const pension = Number(finance.pensionMonthly) || 0;
     const pensionLine = pension > 0
-      ? '국민연금은 ' + pensionStartOf(finance) + '세부터 매달 ' + formatMoney(pension) + '을 더해요. (지금 돈 가치 기준 예상액)'
-      : '국민연금을 입력하지 않아 0원으로 계산했어요. 실제로 받게 되면 결과가 더 좋아져요.';
+      ? '국민연금은 ' + pensionStartOf(finance) + '세부터 매달 ' + formatMoney(pension) + '을 더합니다. (지금 돈 가치 기준 예상액)'
+      : '국민연금은 입력하지 않아 0원으로 계산했습니다. 실제로 받으면 결과가 더 좋아집니다.';
     const list = ASSUMPTIONS.slice();
     list.splice(4, 0, pensionLine);
     return list;
@@ -92,20 +92,20 @@ window.FireCalc = (function () {
     const existing = customActivities || [];
     const name = String(activity.name || '').trim();
     if (existing.length >= limits.maxCount) {
-      errors.count = '직접 추가한 활동은 ' + limits.maxCount + '개까지 만들 수 있어요. 안 쓰는 활동을 먼저 지워 주세요.';
+      errors.count = '직접 추가한 활동은 ' + limits.maxCount + '개까지입니다. 안 쓰는 활동을 먼저 삭제해 주십시오.';
     }
-    if (!name) errors.name = '활동 이름을 입력해 주세요.';
-    else if (name.length > limits.nameMaxLength) errors.name = '활동 이름은 ' + limits.nameMaxLength + '자까지 쓸 수 있어요.';
-    else if (FireData.activities.concat(existing).some((item) => item.name === name)) errors.name = '같은 이름의 활동이 이미 있어요.';
+    if (!name) errors.name = '활동 이름을 입력해 주십시오.';
+    else if (name.length > limits.nameMaxLength) errors.name = '활동 이름은 ' + limits.nameMaxLength + '자까지입니다.';
+    else if (FireData.activities.concat(existing).some((item) => item.name === name)) errors.name = '같은 이름의 활동이 이미 있습니다.';
 
     const range = limits.cost[activity.costType];
     const cost = toNumber(activity.cost);
-    if (!range) errors.costType = '한 달 비용인지 1년 비용인지 골라 주세요.';
-    else if (activity.cost === null || activity.cost === undefined || activity.cost === '') errors.cost = '비용을 입력해 주세요. 돈이 들지 않으면 0을 입력해요.';
-    else if (!Number.isFinite(cost)) errors.cost = '비용은 숫자로 입력해 주세요.';
+    if (!range) errors.costType = '한 달 비용인지 1년 비용인지 선택해 주십시오.';
+    else if (activity.cost === null || activity.cost === undefined || activity.cost === '') errors.cost = '비용을 입력해 주십시오. 돈이 들지 않으면 0을 입력합니다.';
+    else if (!Number.isFinite(cost)) errors.cost = '비용은 숫자로 입력해 주십시오.';
     else if (cost < range.min || cost > range.max) {
       errors.cost = (activity.costType === 'monthly' ? '한 달' : '1년') + ' 비용은 ' + range.min.toLocaleString('ko-KR') + '~'
-        + range.max.toLocaleString('ko-KR') + '만 원 사이로 입력해 주세요.';
+        + range.max.toLocaleString('ko-KR') + '만 원 사이로 입력해 주십시오.';
     }
     return { ok: Object.keys(errors).length === 0, errors };
   }
@@ -120,23 +120,23 @@ window.FireCalc = (function () {
       const empty = raw === null || raw === undefined || raw === '';
       const value = toNumber(raw);
       if (empty && rule.optional) return; // 선택 항목은 비워도 된다 (단, 글자 등 잘못 쓴 값은 아래에서 막는다)
-      if (empty) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주세요.';
-      else if (!Number.isFinite(value)) errors[field] = withJosa(rule.label, '은', '는') + ' 숫자로 입력해 주세요.';
+      if (empty) errors[field] = withJosa(rule.label, '을', '를') + ' 입력해 주십시오.';
+      else if (!Number.isFinite(value)) errors[field] = withJosa(rule.label, '은', '는') + ' 숫자로 입력해 주십시오.';
       else if (rule.integer && !Number.isInteger(value)) {
-        errors[field] = withJosa(rule.label, '은', '는') + ' 1' + rule.unit + ' 단위(정수)로 입력해 주세요.';
+        errors[field] = withJosa(rule.label, '은', '는') + ' 1' + rule.unit + ' 단위(정수)로 입력해 주십시오.';
       } else if (value < rule.min || value > rule.max) {
         errors[field] = withJosa(rule.label, '은', '는') + ' ' + rule.min.toLocaleString('ko-KR') + '~'
-          + rule.max.toLocaleString('ko-KR') + rule.unit + ' 사이로 입력해 주세요.';
+          + rule.max.toLocaleString('ko-KR') + rule.unit + ' 사이로 입력해 주십시오.';
       }
     });
     const age = toNumber(finance.age);
     const retireAge = toNumber(finance.retireAge);
     const endAge = toNumber(finance.endAge);
     if (!errors.retireAge && !errors.age && retireAge <= age) {
-      errors.retireAge = '희망 은퇴 나이는 현재 나이보다 커야 해요.';
+      errors.retireAge = '희망 은퇴 나이는 현재 나이보다 커야 합니다.';
     }
     if (!errors.endAge && !errors.retireAge && endAge <= retireAge) {
-      errors.endAge = '계획 종료 나이는 희망 은퇴 나이보다 커야 해요.';
+      errors.endAge = '계획 종료 나이는 희망 은퇴 나이보다 커야 합니다.';
     }
     return { ok: Object.keys(errors).length === 0, errors };
   }

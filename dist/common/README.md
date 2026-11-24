@@ -122,7 +122,7 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 | `FireCalc.activitiesCost(ids, customActivities)` | `{ monthly, yearly, monthlyAverage }` 고른 활동 비용 합계 |
 | `FireCalc.budgetFromActivities(ids, essential, customActivities)` | 고른 활동으로 만든 budget `{ essential, hobby, travel }`. 월 비용은 hobby, 1년 비용은 travel에 더함 |
 | `FireCalc.validateCustomActivity(활동, customActivities)` | `{ ok, errors }` 직접 추가 입력 검사. 활동 `{ name, costType, cost }`, errors 칸: `count`·`name`·`costType`·`cost` |
-| `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이(만 나이)를 입력해 주세요.' }` |
+| `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이(만 나이)를 입력해 주십시오.' }` |
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
 | `FireCalc.findRequiredSaving(plan)` | 희망 은퇴 나이에 은퇴해도 계획 종료 나이까지 유지되는 최소 월 저축액(만원, 1만 원 단위). 월 저축 입력 최댓값(1억 원)으로도 안 되면 `null` |
@@ -161,7 +161,7 @@ const result = FireCalc.simulate(FireStore.getDraft());
 
 - 금액은 모두 지금 돈 가치 기준이라 물가 상승을 따로 계산하지 않고, 대신 수익률을 실질 수익률(물가를 뺀 값)로 받습니다.
 - 자산이 0 아래로 내려가면 0으로 두고 그때 나이를 `depletedAge`로 기록합니다. 나중에 연금으로 다시 늘어나도 '중간에 바닥남'으로 봅니다.
-- 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 집 구입 같은 큰 지출, 해마다 달라지는 수익률. 결과 화면의 '이렇게 계산했어요'에 그대로 안내합니다.
+- 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 집 구입 같은 큰 지출, 해마다 달라지는 수익률. 결과 화면의 '계산 방법과 가정'에 그대로 안내합니다.
 - 계산 가정 문장은 `FireCalc.ASSUMPTIONS`(공통 5개) + 국민연금 입력 여부에 따른 1개입니다.
 - 검증 (설치할 것 없음, Node.js만 있으면 됨):
   - `node tests/calc.test.js` — 손계산·복리 공식과 대표 예시 비교, 입력 검사
@@ -182,7 +182,7 @@ const result = FireCalc.simulate(FireStore.getDraft());
 | `.field` + `label` + `.input` + `.hint` + `.error-text` | 입력칸 한 묶음 |
 | `.input-with-unit` | 입력칸 옆에 단위(세, 만원) 붙이기 |
 | `.table` | 표 |
-| `.empty-state` | "아직 없어요" 빈 상태 안내 |
+| `.empty-state` | "저장한 계획 없음" 같은 빈 상태 안내 |
 | `input[type=range]` | 슬라이더 모양 (채워진 정도는 JS에서 `--progress` 지정) |
 | `.visually-hidden` | 화면에는 안 보이고 화면낭독기만 읽는 글자 |
 
