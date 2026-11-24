@@ -421,7 +421,12 @@ function addSamplePlans() {
       lifestyle: sample.lifestyle,
       activities: [],
       budget: { essential: lifestyle.essential, hobby: lifestyle.hobby, travel: lifestyle.travel },
-      finance: Object.assign({}, FireData.sampleFinance, { monthlySaving: 300, retireAge: sample.retireAge })
+      // 세후 월 소득은 예시 값의 지출(소득 − 저축)을 그대로 두고 저축 300만 원에 맞춘다 (11/24, 이도훈)
+      finance: Object.assign({}, FireData.sampleFinance, {
+        monthlySaving: 300,
+        monthlyIncome: FireCalc.incomeForSaving(FireData.sampleFinance, 300),
+        retireAge: sample.retireAge
+      })
     });
     FireStore.savePlan(sample.name);
   });
