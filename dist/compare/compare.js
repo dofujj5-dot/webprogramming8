@@ -1,12 +1,12 @@
 'use strict';
 
 // 계획 비교 페이지 — 담당: 이승훈
-// 할 일 목록: TODO.md / 공통 함수 설명: ../common/README.md
+// 공통 함수 설명: ../common/README.md
 // FireData(예시 데이터), FireCalc(계산), FireStore(저장)는 common 폴더에서 이미 불러와져 있습니다.
 
 let checkedIds = []; // 비교하려고 고른 계획 id (최대 2개)
 
-// TODO 1 (완료): 저장한 계획 목록을 #plan-list에 한 줄씩 표시한다.
+// 저장한 계획 목록을 #plan-list에 한 줄씩 표시한다.
 const planList = document.getElementById('plan-list');
 
 // 저장 날짜 '2026-10-10T09:27:22.799Z' → '2026. 10. 10.' 처럼 보기 좋게 바꾼다.
@@ -43,7 +43,7 @@ function createPlanItem(plan) {
 
   label.append(name, meta);
 
-  // 버튼 동작(불러오기·삭제)은 TODO 4에서 붙인다. data-id로 어느 계획인지 구분한다.
+  // 버튼 동작(불러오기·삭제)은 아래 '[삭제]·[불러오기] 버튼'에서 붙인다. data-id로 어느 계획인지 구분한다.
   const actions = document.createElement('div');
   actions.className = 'plan-actions';
 
@@ -100,7 +100,7 @@ function renderPlanList() {
   planList.replaceChildren(list);
 }
 
-// TODO 2 (완료): 체크박스는 최대 2개까지만 고를 수 있게 한다.
+// 체크박스는 최대 2개까지만 고를 수 있게 한다.
 const MAX_CHECKED = 2;
 const checkStatus = document.getElementById('check-status');
 
@@ -136,7 +136,7 @@ planList.addEventListener('change', function (event) {
   renderCompareTable();
 });
 
-// TODO 3 (완료): 2개를 고르면 #compare-table에 비교표를 만든다.
+// 2개를 고르면 #compare-table에 비교표를 만든다.
 const compareTable = document.getElementById('compare-table');
 
 // 표의 줄 목록. 줄 이름(label)과, 계획 하나로 그 칸에 들어갈 글자를 만드는 함수(value)의 짝이다.
@@ -431,7 +431,7 @@ function addSamplePlans() {
   renderPlanList();
 }
 
-// TODO 4 (완료): [삭제]·[불러오기] 버튼
+// [삭제]·[불러오기] 버튼
 // 버튼도 여러 개라서 체크박스처럼 목록 전체(#plan-list)에서 클릭을 듣고, data-action으로 어떤 버튼인지 구분한다.
 planList.addEventListener('click', function (event) {
   const button = event.target.closest('button[data-action]');

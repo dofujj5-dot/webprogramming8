@@ -1,7 +1,7 @@
 'use strict';
 
 // 활동 고르기 페이지 — 담당: 이동연 (직접 추가 기능: 이도훈, 11/20)
-// 할 일 목록: TODO.md / 공통 함수 설명: ../common/README.md
+// 공통 함수 설명: ../common/README.md
 // FireData(예시 데이터), FireCalc(계산), FireStore(저장)는 common 폴더에서 이미 불러와져 있습니다.
 
 const CUSTOM_CATEGORY = '직접 추가';

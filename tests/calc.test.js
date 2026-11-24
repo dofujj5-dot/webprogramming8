@@ -26,7 +26,7 @@ const plan = (finance, budget = BUDGET) => ({
   budget, finance: Object.assign({ age: 30, assets: 5000, monthlySaving: 150, retireAge: 50, endAge: 90, returnRate: 0 }, finance)
 });
 
-test('생활비: 생활 유형 3가지 합계 (HANDOFF 표와 같음)', () => {
+test('생활비: 생활 유형 3가지 합계', () => {
   assert.equal(C.annualCost(D.lifestyles.slow), 2400);
   assert.equal(C.annualCost(D.lifestyles.explore), 2700);
   assert.equal(C.annualCost(D.lifestyles.create), 2640);
