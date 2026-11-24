@@ -198,6 +198,23 @@ group('유지되는 기본 생활비: 그 금액은 유지되고 10만 원 더 �
   }
 });
 
+group('세전 연봉 → 세후 월 소득: 0 ≤ 세후 ≤ 세전, 연봉 100만 원 더 받으면 세후도 늘어남, 세전 − 공제 = 세후', 1000, (fail) => {
+  for (let s = 0; s < 100000; s += 100) {
+    const a = C.estimateNetMonthlyIncome(s), b = C.estimateNetMonthlyIncome(s + 100);
+    if (!(a.net >= 0 && a.net <= a.gross && b.net > a.net && Math.abs(a.gross - a.insurance - a.incomeTax - a.net) < 1e-9)) fail(s + '만 원: ' + a.net + ' → ' + b.net);
+  }
+});
+
+group('필요한 세후 월 소득: 지금 지출을 그대로 두면 저축이 늘어난 만큼 소득도 늘어남', N, (fail) => {
+  for (let i = 0; i < N; i++) {
+    const saving = int(0, 500), income = saving + int(0, 1000), target = int(0, 2000);
+    const f = { monthlyIncome: income, monthlySaving: saving };
+    const need = C.incomeForSaving(f, target);
+    const overIncome = C.checkIncome({ monthlyIncome: saving - 1, monthlySaving: saving }); // 저축이 소득보다 크면 막음
+    if (need - target !== income - saving || !C.checkIncome(f).ok || overIncome.ok) fail(JSON.stringify({ income, saving, target, need }));
+  }
+});
+
 group('수익률 0%·연금 없음: 단순 더하기·빼기 공식과 같음', N, (fail) => {
   for (let i = 0; i < N; i++) {
     const p = withFinance(randomPlan(), { returnRate: 0, pensionMonthly: '', pensionStartAge: '' }), f = p.finance;

@@ -69,7 +69,7 @@ function showEmpty(errors) {
   const s = FireData.sampleFinance;
   document.getElementById('sample-values').textContent = '예시 값: ' + s.age + '세 · 자산 ' + money(s.assets) +
     ' · 월 저축 ' + money(s.monthlySaving) + ' · ' + s.retireAge + '세 은퇴 · ' + s.endAge + '세까지 · 실질 수익률 ' + s.returnRate + '%' +
-    ' · 국민연금 월 ' + money(s.pensionMonthly) + '(' + s.pensionStartAge + '세부터)';
+    ' · 국민연금 월 ' + money(s.pensionMonthly) + '(' + s.pensionStartAge + '세부터)' + (s.monthlyIncome ? ' · 세후 월 소득 ' + money(s.monthlyIncome) : '');
   document.getElementById('result-empty').hidden = false;
 }
 
@@ -80,6 +80,22 @@ function useSample() {
   document.getElementById('sample-notice').hidden = false;
   start();
   document.getElementById('verdict-title').focus();
+}
+
+// ---------- 소득 (세후 월 소득을 입력했을 때만 보여준다) ----------
+function incomeValue(value) {
+  return value === null || value === undefined || value === '' ? null : Number(value);
+}
+
+function percent(rate) {
+  return Math.round(rate * 100) + '%';
+}
+
+// 월 저축을 saving으로 할 때 필요한 세후 월 소득과 저축률 (지금 지출은 그대로). 소득을 입력하지 않았으면 null
+function incomeLine(saving) {
+  const need = FireCalc.incomeForSaving(plan.finance, saving);
+  if (need === null) return null;
+  return '필요한 세후 월 소득: ' + money(need) + ' · 저축률 ' + percent(need > 0 ? saving / need : 0);
 }
 
 // ---------- 결과 한 줄 요약 ----------
@@ -196,6 +212,8 @@ function renderOptions(result) {
       el('h3', { class: 'option-label' }, option.label),
       el('p', { class: 'option-value' }, option.value),
       el('p', { class: 'option-note' }, option.note));
+    const income = option.apply && option.apply.monthlySaving !== undefined ? incomeLine(option.apply.monthlySaving) : null;
+    if (income) item.append(el('p', { class: 'option-income' }, income));
     if (option.apply) {
       const button = el('button', { type: 'button', class: 'button button-small button-outline option-apply' }, applyLabel(option.apply));
       button.addEventListener('click', () => applyValues(option.apply));
@@ -210,6 +228,7 @@ function renderOptions(result) {
   if (Number(f.retireAge) !== original.retireAge) changes.push('은퇴 나이 ' + original.retireAge + '세 → ' + f.retireAge + '세');
   if (Number(f.monthlySaving) !== original.monthlySaving) changes.push('월 저축 ' + money(original.monthlySaving) + ' → ' + money(f.monthlySaving));
   if (Number(plan.budget.essential) !== original.essential) changes.push('기본 생활비 월 ' + money(original.essential) + ' → 월 ' + money(plan.budget.essential));
+  if (incomeValue(f.monthlyIncome) !== original.monthlyIncome) changes.push('세후 월 소득 ' + money(original.monthlyIncome) + ' → ' + money(f.monthlyIncome));
   document.getElementById('options-changed').hidden = changes.length === 0;
   document.getElementById('options-changed-text').textContent = '처음 값에서 바뀐 항목: ' + changes.join(' · ');
 }
@@ -217,10 +236,17 @@ function renderOptions(result) {
 // 제안 버튼·되돌리기: 값을 바꿔 다시 계산하고 작성 중인 계획에도 반영한다. 가장 빠른 은퇴 나이는 저축·생활비에 따라 달라진다.
 function applyValues(values) {
   if (values.retireAge !== undefined) plan.finance.retireAge = values.retireAge;
-  if (values.monthlySaving !== undefined) plan.finance.monthlySaving = values.monthlySaving;
+  if (values.monthlySaving !== undefined) {
+    // 저축을 바꾸면 지금 지출은 그대로 두고 세후 월 소득도 그만큼 바뀐다고 본다. 되돌리기는 처음 소득을 그대로 넣는다.
+    if (values.monthlyIncome !== undefined) plan.finance.monthlyIncome = values.monthlyIncome;
+    else if (FireCalc.incomeForSaving(plan.finance, values.monthlySaving) !== null) {
+      plan.finance.monthlyIncome = FireCalc.incomeForSaving(plan.finance, values.monthlySaving);
+    }
+    plan.finance.monthlySaving = values.monthlySaving;
+  }
   if (values.essential !== undefined) plan.budget.essential = values.essential;
   FireStore.updateDraft({
-    finance: { retireAge: plan.finance.retireAge, monthlySaving: plan.finance.monthlySaving },
+    finance: { retireAge: plan.finance.retireAge, monthlySaving: plan.finance.monthlySaving, monthlyIncome: plan.finance.monthlyIncome },
     budget: { essential: plan.budget.essential }
   });
   updateEarliest();
@@ -476,6 +502,7 @@ function renderSummary(result) {
     ['여행', '1년 ' + money(b.travel)],
     ['현재 나이 · 자산', f.age + '세 · ' + money(f.assets)],
     ['월 저축액', money(f.monthlySaving)],
+    ['세후 월 소득 · 저축률', FireCalc.savingRate(f) === null ? '입력 안 함' : '월 ' + money(f.monthlyIncome) + ' · ' + percent(FireCalc.savingRate(f))],
     ['실질 수익률 · 계획 종료', f.returnRate + '% · ' + f.endAge + '세'],
     ['국민연금', result.pensionMonthly > 0 ? '월 ' + money(result.pensionMonthly) + ' · ' + result.pensionStartAge + '세부터' : '입력 안 함']
   ];
@@ -580,6 +607,12 @@ function renderSavingNeed(result) {
     const spare = Math.floor(current - required);
     note.textContent = '지금 저축(월 ' + money(current) + ')으로 충분' + (spare > 0 ? ' · 월 ' + money(spare) + ' 여유' : '');
   }
+
+  // 세후 월 소득을 입력했으면 그 저축에 필요한 소득과 저축률도 보여준다.
+  const incomeText = required === null ? null : incomeLine(result.lastsUntilEnd ? Math.min(required, current) : required);
+  const incomeEl = document.getElementById('saving-need-income');
+  incomeEl.hidden = !incomeText;
+  incomeEl.textContent = incomeText || '';
 }
 
 // ---------- 인쇄·PDF 저장 ----------
@@ -662,7 +695,8 @@ function start() {
   original = {
     retireAge: Number(plan.finance.retireAge),
     monthlySaving: Number(plan.finance.monthlySaving),
-    essential: Number(plan.budget.essential)
+    essential: Number(plan.budget.essential),
+    monthlyIncome: incomeValue(plan.finance.monthlyIncome)
   };
   updateEarliest();
   setupRetireSlider();

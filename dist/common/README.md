@@ -63,15 +63,17 @@ FireData.activities[0]
 FireData.categories      // ['일상', '운동', '배움', '창작', '여행']
 FireData.defaultFinance
 // { age: null, assets: null, monthlySaving: null, retireAge: null, endAge: 90,
-//   returnRate: 2, pensionMonthly: null, pensionStartAge: 65 }
+//   returnRate: 2, pensionMonthly: null, pensionStartAge: 65, annualSalary: null, monthlyIncome: null }
+// annualSalary(세전 연봉)·monthlyIncome(세후 월 소득)은 선택. 소득을 넣으면 결과에 필요한 세후 월 소득과 저축률이 나옴
 FireData.sampleFinance   // 미리보기·테스트용 예시 값
 // { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
-//   returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
+//   returnRate: 2, pensionMonthly: 80, pensionStartAge: 65, monthlyIncome: 300 }
 FireData.financeLimits.age             // { min: 15, max: 80, label: '현재 나이(만 나이)', unit: '세' }
 FireData.financeLimits.pensionMonthly  // { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true }
 // optional: true인 칸(국민연금 2개)은 비워도 됩니다. 비우면 연금 0원, 시작 나이 65세로 계산.
 // integer: true인 칸(나이 4개)은 정수만 받습니다. 30.5처럼 입력하면 입력 검사에서 막습니다.
 // label은 오류 문구에 들어가는 칸 이름입니다. 내 정보 입력 화면의 입력칸 이름과 같게 둡니다.
+FireData.salaryRules  // 세전 연봉 → 세후 월 소득 계산 기준 (2026년 4대보험 근로자 부담 요율, 소득세 구간)
 FireData.budgetLimits.essential  // 월 기본 생활비 슬라이더 범위 { min: 50, max: 400, step: 10 } (홈·결과 화면과 같음)
 FireData.customActivityLimits  // 직접 추가하는 활동의 입력 범위
 // { nameMaxLength: 20, maxCount: 10, cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } } }
@@ -126,6 +128,10 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
 | `FireCalc.findRequiredSaving(plan)` | 희망 은퇴 나이에 은퇴해도 계획 종료 나이까지 유지되는 최소 월 저축액(만원, 1만 원 단위). 월 저축 입력 최댓값(1억 원)으로도 안 되면 `null` |
+| `FireCalc.estimateNetMonthlyIncome(세전 연봉)` | 세후 월 소득(예상 실수령액). `{ gross, insurance, incomeTax, net }` 월 금액(만원). 2026년 4대보험·소득세, 본인 1명·비과세 수당 없음 기준 단순 계산. 잘못된 값이면 `null` |
+| `FireCalc.savingRate(finance)` | 저축률 = 월 저축액 ÷ 세후 월 소득. 소득이 없으면 `null` |
+| `FireCalc.incomeForSaving(finance, 월 저축)` | 지금 지출(세후 월 소득 − 월 저축액)을 그대로 두고 그만큼 저축하려면 필요한 세후 월 소득. 소득이 없으면 `null` |
+| `FireCalc.checkIncome(finance)` | `{ ok, errors }` 내 정보 입력용 추가 검사: 월 저축액이 세후 월 소득보다 크면 `errors.monthlySaving` |
 | `FireCalc.findAffordableEssential(plan)` | 희망 은퇴 나이·월 저축은 그대로 두고 계획 종료 나이까지 유지되는 가장 큰 월 기본 생활비(만원, 50~400만 원·10만 원 단위). 50만 원으로도 안 되면 `null` |
 | `FireCalc.formatMoney(만원)` | `12345` → `'1억 2,345만 원'`, `0` → `'0원'` |
 

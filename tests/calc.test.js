@@ -88,6 +88,37 @@ test('유지되는 기본 생활비: 수익률 0% 손계산과 같음 (5,000만 
   assert.equal(C.findAffordableEssential(plan({ age: '' })), null, '계산할 수 없는 입력');
 });
 
+test('세전 연봉 → 세후 월 소득: 2026년 실수령액 표 범위 안 (4,000만 → 289~294만, 5,000만 → 352~358만)', () => {
+  const at = (s) => C.estimateNetMonthlyIncome(s);
+  const n4 = at(4000), n5 = at(5000);
+  assert.ok(n4.net >= 289 && n4.net <= 294, '4,000만 → ' + n4.net.toFixed(1));
+  assert.ok(n5.net >= 352 && n5.net <= 358, '5,000만 → ' + n5.net.toFixed(1));
+  assert.ok(Math.abs(n4.gross - n4.insurance - n4.incomeTax - n4.net) < 1e-9, '세전 − 4대보험 − 소득세 = 세후');
+  assert.ok(Math.abs(n4.insurance - 4000 / 12 * (0.0475 + 0.03595 * 1.1314 + 0.009)) < 1e-9, '4대보험 요율 그대로');
+  assert.equal(at(0).net, 0, '연봉 0이면 0');
+  assert.equal(at(''), null, '빈칸은 계산 안 함');
+  assert.equal(at(-1), null, '범위 밖');
+  assert.equal(at('abc'), null, '글자');
+});
+
+test('저축률·필요한 세후 월 소득: 지금 지출(소득 − 저축)은 그대로', () => {
+  const f = { monthlyIncome: 300, monthlySaving: 100 };
+  assert.equal(C.savingRate(f), 100 / 300);
+  assert.equal(C.incomeForSaving(f, 197), 397, '지출 200 + 저축 197');
+  assert.equal(C.incomeForSaving(f, 47), 247);
+  assert.equal(C.savingRate({ monthlyIncome: '', monthlySaving: 100 }), null, '소득 없으면 null');
+  assert.equal(C.incomeForSaving({ monthlyIncome: null, monthlySaving: 100 }, 197), null);
+  assert.equal(C.checkIncome({ monthlyIncome: 300, monthlySaving: 100 }).ok, true);
+  assert.equal(C.checkIncome({ monthlyIncome: '', monthlySaving: 100 }).ok, true, '소득을 비우면 검사 안 함');
+  assert.equal(C.checkIncome({ monthlyIncome: 90, monthlySaving: 100 }).errors.monthlySaving, '매달 저축 가능한 금액은 세후 월 소득보다 클 수 없습니다.');
+  const ok = { age: 30, assets: 0, monthlySaving: 0, retireAge: 50, endAge: 90, returnRate: 2 };
+  assert.equal(C.validateFinance({ ...ok, annualSalary: '', monthlyIncome: '' }).ok, true, '소득은 비워도 됨');
+  assert.equal(C.validateFinance({ ...ok, monthlyIncome: 'abc' }).errors.monthlyIncome, '세후 월 소득은 숫자로 입력해 주십시오.');
+  assert.equal(C.validateFinance({ ...ok, annualSalary: 100001 }).errors.annualSalary, '세전 연봉은 0~100,000만원 사이로 입력해 주십시오.');
+  assert.equal(C.simulate(plan({ monthlyIncome: 100, monthlySaving: 150 })).ok, true, '결과 계산은 소득보다 큰 저축도 다룸');
+  assert.ok(C.simulate(plan({ monthlyIncome: 300 })).assumptions.some((t) => t.startsWith('필요한 세후 월 소득은')), '소득을 넣으면 계산 가정에 한 줄 추가');
+});
+
 test('입력 검사: 빈칸·범위·나이 순서·소수 나이를 막음', () => {
   const ok = { age: 30, assets: 0, monthlySaving: 0, retireAge: 50, endAge: 90, returnRate: 2 };
   assert.equal(C.validateFinance(ok).ok, true);

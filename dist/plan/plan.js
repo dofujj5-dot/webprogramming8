@@ -7,6 +7,8 @@ const budgetSummary = document.getElementById('budget-summary');
 const FIELDS = [
   'age',
   'assets',
+  'annualSalary',
+  'monthlyIncome',
   'monthlySaving',
   'retireAge',
   'endAge',
@@ -102,11 +104,31 @@ function showErrors(errors) {
   });
 }
 
+// (11/24, 이도훈) 세전 연봉을 입력하면 예상 실수령액을 안내하고 세후 월 소득 칸에 채운다.
+// 실제 실수령액을 알면 세후 월 소득 칸을 직접 고쳐 쓰면 된다.
+const salaryInput = document.getElementById('annualSalary');
+const salaryHint = document.getElementById('annualSalary-hint');
+const salaryHintDefault = salaryHint.textContent.trim();
+
+function showSalaryEstimate(fill) {
+  const estimate = salaryInput.value.trim() === '' ? null : FireCalc.estimateNetMonthlyIncome(salaryInput.value);
+  if (!estimate || estimate.gross === 0) {
+    salaryHint.textContent = salaryHintDefault;
+    return;
+  }
+  const money = FireCalc.formatMoney;
+  salaryHint.textContent = `예상 실수령액 월 ${money(estimate.net)} (월 세전 ${money(estimate.gross)} − 4대보험 ${money(estimate.insurance)} − 소득세 ${money(estimate.incomeTax)})`;
+  if (fill) document.getElementById('monthlyIncome').value = Math.round(estimate.net);
+}
+
+salaryInput.addEventListener('input', () => showSalaryEstimate(true));
+
 // 현재 저장된 계획을 화면에 불러온다.
 function restoreDraft() {
   const draft = FireStore.getDraft();
 
   fillFinance(draft.finance);
+  showSalaryEstimate(false); // 저장된 세후 월 소득은 그대로 두고 안내만 보여준다
   renderBudget(draft.budget);
   showErrors({});
 }
@@ -117,12 +139,13 @@ form.addEventListener('submit', (event) => {
 
   const finance = readFinance();
   const validation = FireCalc.validateFinance(finance);
-  const errors = validation.errors || {};
+  const income = FireCalc.checkIncome(finance); // 저축이 세후 월 소득보다 크지 않은지
+  const errors = Object.assign({}, income.errors, validation.errors);
 
   showErrors(errors);
 
   // 오류가 있으면 첫 번째 오류 입력칸으로 이동한다.
-  if (!validation.ok) {
+  if (!validation.ok || !income.ok) {
     const firstError = FIELDS.find((id) => errors[id]);
 
     if (firstError) {

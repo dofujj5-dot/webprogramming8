@@ -102,7 +102,8 @@
 }
 
 /* 국민연금 선택 항목 */
-.pension-fields {
+.pension-fields,
+.income-fields {
   min-width: 0;
   margin: 28px 0 0;
   padding: 20px 0 0;
@@ -110,7 +111,15 @@
   border-top: 1px solid var(--line);
 }
 
-.pension-fields legend {
+/* 소득 묶음은 폼 중간에 있어서 아래쪽에도 선을 긋는다 (11/24, 이도훈) */
+.income-fields {
+  margin-bottom: 28px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pension-fields legend,
+.income-fields legend {
   padding: 0 8px 0 0;
   color: var(--ink);
   font-weight: 700;

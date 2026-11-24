@@ -42,6 +42,8 @@ window.FireData = Object.freeze({
   defaultFinance: {
     age: null,            // 현재 나이 (세)
     assets: null,         // 현재 자산 (만원). 바로 쓸 수 있는 돈만. 지금 사는 집처럼 팔지 않을 자산은 제외
+    annualSalary: null,   // 세전 연봉 (만원). 선택 — 입력하면 세후 월 소득 칸에 예상 실수령액을 채움
+    monthlyIncome: null,  // 세후 월 소득 (만원, 실수령액). 선택 — 입력하면 결과에 필요한 월 소득과 저축률을 보여줌
     monthlySaving: null,  // 월 저축액 (만원). 생활비·대출 납입 등을 빼고 저축할 수 있는 금액
     retireAge: null,      // 희망 은퇴 나이 (세)
     endAge: 90,           // 계획 종료 나이 (세). 이 나이까지 돈이 유지되는지 확인
@@ -51,19 +53,36 @@ window.FireData = Object.freeze({
   },
 
   // 미리보기·테스트·시연용 예시 재정 정보. 결과 페이지의 '예시 값으로 미리보기' 버튼이 사용합니다.
-  sampleFinance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90, returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 },
+  sampleFinance: { age: 30, assets: 3000, monthlyIncome: 300, monthlySaving: 100, retireAge: 55, endAge: 90, returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 },
 
   // 입력 허용 범위. 화면의 min/max와 입력 검사에 같이 씁니다. optional: true면 비워도 됨, integer: true면 정수만.
   // label은 오류 문구에 들어가는 칸 이름으로, 내 정보 입력 화면의 입력칸 이름과 같게 둡니다.
   financeLimits: {
     age: { min: 15, max: 80, label: '현재 나이(만 나이)', unit: '세', integer: true },
     assets: { min: 0, max: 1000000, label: '현재 보유한 금융자산', unit: '만원' },
+    annualSalary: { min: 0, max: 100000, label: '세전 연봉', unit: '만원', optional: true },
+    monthlyIncome: { min: 0, max: 10000, label: '세후 월 소득', unit: '만원', optional: true },
     monthlySaving: { min: 0, max: 10000, label: '매달 저축 가능한 금액', unit: '만원' },
     retireAge: { min: 16, max: 100, label: '희망 은퇴 나이', unit: '세', integer: true },
     endAge: { min: 50, max: 110, label: '계획 종료 나이', unit: '세', integer: true },
     returnRate: { min: -5, max: 10, label: '물가를 반영한 예상 연 수익률', unit: '%' },
     pensionMonthly: { min: 0, max: 500, label: '국민연금 예상 월 수령액', unit: '만원', optional: true },
     pensionStartAge: { min: 60, max: 70, label: '국민연금 수령 시작 나이', unit: '세', optional: true, integer: true }
+  },
+
+  // 세전 연봉 → 세후 월 소득(예상 실수령액) 계산에 쓰는 2026년 근로자 부담 기준. 금액은 만원, 요율은 비율(0.0475 = 4.75%).
+  // 본인 1명·비과세 수당 없음으로 단순 계산하는 체험용 기준이라 실제 급여명세서와 다를 수 있습니다.
+  salaryRules: {
+    pensionRate: 0.0475,                 // 국민연금
+    pensionBase: { min: 41, max: 659 },  // 국민연금 기준소득월액 하한·상한 (2026년 7월부터)
+    healthRate: 0.03595,                 // 건강보험
+    longTermCareRate: 0.1314,            // 장기요양보험 = 건강보험료 × 13.14%
+    employmentRate: 0.009,               // 고용보험 (실업급여)
+    localTaxRate: 0.1,                   // 지방소득세 = 소득세 × 10%
+    personalDeduction: 150,              // 기본공제 (본인 1명)
+    // 종합소득세 세율: [과세표준 상한, 세율, 누진공제]
+    taxBrackets: [[1400, 0.06, 0], [5000, 0.15, 126], [8800, 0.24, 576], [15000, 0.35, 1544],
+      [30000, 0.38, 1994], [50000, 0.40, 2594], [100000, 0.42, 3594], [Infinity, 0.45, 6594]]
   },
 
   // 월 기본 생활비(주거·식비·교통) 슬라이더의 범위와 단위 (만원). 홈·결과 화면 input의 min/max/step과 같게 둡니다.

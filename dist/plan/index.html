@@ -36,7 +36,7 @@
         </aside>
 
         <form id="finance-form" class="card" novalidate>
-          <p class="hint form-note">국민연금을 제외한 모든 항목은 필수입니다.</p>
+          <p class="hint form-note">소득과 국민연금을 제외한 모든 항목은 필수입니다.</p>
           <div class="field">
             <label for="age">현재 나이(만 나이)</label>
             <div class="input-with-unit">
@@ -80,6 +80,53 @@
             <p class="error-text" id="assets-error" hidden></p>
           </div>
 
+          <!-- 소득 (선택, 11/24 이도훈): 세전 연봉을 입력하면 세후 월 소득에 예상 실수령액이 채워진다 -->
+          <fieldset class="income-fields">
+            <legend>소득 (선택)</legend>
+
+            <div class="field">
+              <label for="annualSalary">세전 연봉</label>
+              <div class="input-with-unit">
+                <input
+                  class="input"
+                  id="annualSalary"
+                  name="annualSalary"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  placeholder="예: 4000"
+                  aria-describedby="annualSalary-hint annualSalary-error"
+                >
+                <span>만원</span>
+              </div>
+              <p class="hint" id="annualSalary-hint">
+                입력하면 아래 세후 월 소득에 예상 실수령액이 채워짐 (2026년 4대보험·소득세, 본인 1명·비과세 수당 없음 기준 단순 계산)
+              </p>
+              <p class="error-text" id="annualSalary-error" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="monthlyIncome">세후 월 소득</label>
+              <div class="input-with-unit">
+                <input
+                  class="input"
+                  id="monthlyIncome"
+                  name="monthlyIncome"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  placeholder="예: 290"
+                  aria-describedby="monthlyIncome-hint monthlyIncome-error"
+                >
+                <span>만원</span>
+              </div>
+              <p class="hint" id="monthlyIncome-hint">
+                실제 월 실수령액. 입력하면 결과에서 필요한 월 소득과 저축률을 함께 계산
+              </p>
+              <p class="error-text" id="monthlyIncome-error" hidden></p>
+            </div>
+          </fieldset>
+
           <div class="field">
             <label for="monthlySaving">매달 저축 가능한 금액</label>
             <div class="input-with-unit">
@@ -97,7 +144,7 @@
               <span>만원</span>
             </div>
             <p class="hint" id="monthlySaving-hint">
-              생활비·대출 납입 등을 빼고 매달 저축할 수 있는 금액
+              세후 월 소득에서 생활비·대출 납입 등을 빼고 매달 저축할 수 있는 금액
             </p>
             <p class="error-text" id="monthlySaving-error" hidden></p>
           </div>

@@ -24,6 +24,12 @@ window.FireCalc = (function () {
       : '국민연금은 입력하지 않아 0원으로 계산했습니다. 실제로 받으면 결과가 더 좋아집니다.';
     const list = ASSUMPTIONS.slice();
     list.splice(4, 0, pensionLine);
+    if (toNumber(finance.monthlyIncome) > 0) {
+      list.push('필요한 세후 월 소득은 지금 지출(세후 월 소득 − 월 저축액)이 은퇴 전까지 그대로라고 보고 계산합니다. 연봉 인상과 이직은 반영하지 않습니다.');
+    }
+    if (toNumber(finance.annualSalary) > 0) {
+      list.push('세전 연봉을 입력하면 2026년 4대보험 요율과 소득세(본인 1명, 비과세 수당 없음)로 단순 계산한 예상 실수령액을 세후 월 소득 칸에 채웁니다. 실제 실수령액과 다를 수 있습니다.');
+    }
     return list;
   }
 
@@ -264,6 +270,86 @@ window.FireCalc = (function () {
     return essentialAt(low);
   }
 
+  // ---------- 소득 ----------
+  // 근로소득공제 (총급여 → 공제액, 만원). 한도 2,000만 원
+  function earnedIncomeDeduction(gross) {
+    let deduction;
+    if (gross <= 500) deduction = gross * 0.7;
+    else if (gross <= 1500) deduction = 350 + (gross - 500) * 0.4;
+    else if (gross <= 4500) deduction = 750 + (gross - 1500) * 0.15;
+    else if (gross <= 10000) deduction = 1200 + (gross - 4500) * 0.05;
+    else deduction = 1475 + (gross - 10000) * 0.02;
+    return Math.min(deduction, 2000);
+  }
+
+  // 간이세액표 산식의 '특별소득공제 등' (총급여 구간별, 만원). 7,000만 원 초과는 같은 식으로 단순화
+  function simpleSpecialDeduction(gross) {
+    if (gross <= 3000) return 310 + gross * 0.04;
+    if (gross <= 4500) return 310 + gross * 0.04 - (gross - 3000) * 0.05;
+    if (gross <= 7000) return 310 + gross * 0.015;
+    return 310 + gross * 0.005;
+  }
+
+  function taxOnBase(base) {
+    const bracket = FireData.salaryRules.taxBrackets.find(([limit]) => base <= limit);
+    return Math.max(0, base * bracket[1] - bracket[2]);
+  }
+
+  // 근로소득세액공제 (산출세액 → 공제액, 총급여에 따른 한도)
+  function earnedIncomeTaxCredit(tax, gross) {
+    const credit = tax <= 130 ? tax * 0.55 : 71.5 + (tax - 130) * 0.3;
+    let limit;
+    if (gross <= 3300) limit = 74;
+    else if (gross <= 7000) limit = Math.max(66, 74 - (gross - 3300) * 0.008);
+    else if (gross <= 12000) limit = Math.max(50, 66 - (gross - 7000) * 0.5);
+    else limit = Math.max(20, 50 - (gross - 12000) * 0.5);
+    return Math.min(credit, limit);
+  }
+
+  // 세전 연봉(만원)으로 세후 월 소득(예상 실수령액)을 계산한다. 2026년 근로자 부담 기준, 본인 1명·비과세 수당 없음.
+  // 반환: { gross: 월 세전, insurance: 월 4대보험, incomeTax: 월 소득세+지방소득세, net: 월 세후 } (만원). 잘못된 값이면 null.
+  function estimateNetMonthlyIncome(annualSalary) {
+    const salary = toNumber(annualSalary);
+    const range = FireData.financeLimits.annualSalary;
+    if (!Number.isFinite(salary) || salary < range.min || salary > range.max) return null;
+    if (salary === 0) return { gross: 0, insurance: 0, incomeTax: 0, net: 0 };
+    const r = FireData.salaryRules;
+    const gross = salary / 12;
+    const pension = Math.min(Math.max(gross, r.pensionBase.min), r.pensionBase.max) * r.pensionRate;
+    const health = gross * r.healthRate;
+    const insurance = pension + health + health * r.longTermCareRate + gross * r.employmentRate;
+    // 1년 소득세: 총급여 − 근로소득공제 − 기본공제 − 국민연금 − 특별소득공제 등 → 세율 → 근로소득세액공제
+    const base = Math.max(0, salary - earnedIncomeDeduction(salary) - r.personalDeduction - pension * 12 - simpleSpecialDeduction(salary));
+    const tax = taxOnBase(base);
+    const incomeTax = Math.max(0, tax - earnedIncomeTaxCredit(tax, salary)) / 12 * (1 + r.localTaxRate);
+    return { gross, insurance, incomeTax, net: Math.max(0, gross - insurance - incomeTax) };
+  }
+
+  // 저축률 = 월 저축액 ÷ 세후 월 소득. 소득을 입력하지 않았으면 null
+  function savingRate(finance) {
+    const income = toNumber(finance.monthlyIncome);
+    return income > 0 ? Number(finance.monthlySaving) / income : null;
+  }
+
+  // 지금 지출(세후 월 소득 − 월 저축액)을 그대로 두고 매달 monthlySaving만큼 저축하려면 필요한 세후 월 소득 (만원).
+  // 소득을 입력하지 않았으면 null
+  function incomeForSaving(finance, monthlySaving) {
+    const income = toNumber(finance.monthlyIncome);
+    return income > 0 ? income - Number(finance.monthlySaving) + Number(monthlySaving) : null;
+  }
+
+  // 내 정보 입력에서만 쓰는 추가 검사: 지금 저축이 세후 월 소득보다 클 수 없다.
+  // (결과 화면의 '저축을 늘리면' 계산은 소득보다 큰 저축도 다루므로 validateFinance에는 넣지 않는다)
+  function checkIncome(finance) {
+    const errors = {};
+    const income = toNumber(finance.monthlyIncome);
+    if (Number.isFinite(income) && toNumber(finance.monthlySaving) > income) {
+      const labels = FireData.financeLimits;
+      errors.monthlySaving = withJosa(labels.monthlySaving.label, '은', '는') + ' ' + labels.monthlyIncome.label + '보다 클 수 없습니다.';
+    }
+    return { ok: Object.keys(errors).length === 0, errors };
+  }
+
   // 만원 단위 숫자를 읽기 좋은 글자로. 12345 → '1억 2,345만 원', 0 → '0원'
   function formatMoney(man) {
     const value = Math.round(Number(man));
@@ -292,6 +378,10 @@ window.FireCalc = (function () {
     findEarliestRetireAge,
     findRequiredSaving,
     findAffordableEssential,
+    estimateNetMonthlyIncome,
+    savingRate,
+    incomeForSaving,
+    checkIncome,
     formatMoney
   };
 })();
