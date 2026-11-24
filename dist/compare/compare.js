@@ -272,7 +272,6 @@ function recommendLines(plans, results) {
 
 // 두 계획 중 표시를 붙일 쪽의 번호(0 또는 1)를 돌려준다. 값이 같거나 비교할 수 없으면 -1.
 function findBetterIndex(row, plans, results) {
-  if (!row.score) return -1;
   if (!results[0].ok || !results[1].ok) return -1;
 
   const a = row.score(plans[0], results[0]);
@@ -402,7 +401,7 @@ function renderCompareTable() {
   compareTable.replaceChildren(title, wrapper, note);
 }
 
-// 추가 기능: 저장한 계획이 없을 때 [예시 계획 3개 넣어 보기]
+// 추가 기능: 저장한 계획이 없을 때 [예시 계획 3개 넣기]
 // 파이어족답게 월 저축 300만 원으로, 은퇴 나이·생활 유형만 다르게 한 예시. 나머지는 FireData.sampleFinance 그대로.
 const SAMPLE_PLANS = [
   { name: '(예시) 느긋한 일상 · 39세 은퇴', lifestyle: 'slow', retireAge: 39 },
@@ -438,8 +437,7 @@ planList.addEventListener('click', function (event) {
   if (!button) return;
 
   if (button.dataset.action === 'sample') {
-    button.disabled = true; // 두 번 눌러 6개가 생기지 않게
-    addSamplePlans();
+    addSamplePlans(); // 저장 후 목록을 다시 그리면 이 버튼은 사라지므로 두 번 눌릴 일이 없다
     return;
   }
 
