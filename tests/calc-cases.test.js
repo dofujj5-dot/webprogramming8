@@ -317,6 +317,82 @@ group('저장·삭제·불러오기를 무작위로 반복: 개수 ≤ 20, id �
   }
 });
 
+// 6. 큰 지출 (11/30 추가) ------------------------------------------------
+// 위 묶음들의 무작위 순서가 바뀌지 않도록 맨 뒤에 둔다.
+// 기준 계산: 매년 첫 달 기록 전에 그 나이의 큰 지출 합계를 뺀다. 자산보다 크면 0으로 두고 처음 바닥난 나이로 기록.
+// 나이가 현재 나이 ~ 종료 나이 − 1 밖이거나 정수가 아니거나 금액이 0 이하면 넣지 않는다.
+function referenceWithExpenses(plan) {
+  const f = plan.finance, b = plan.budget;
+  const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+  const monthlySpend = ((b.essential + b.hobby) * 12 + b.travel) / 12;
+  const growth = Math.pow(1 + n(f.returnRate) / 100, 1 / 12) - 1;
+  const pension = n(f.pensionMonthly) || 0;
+  const pensionStart = n(f.pensionStartAge) === null ? 65 : n(f.pensionStartAge);
+  const costAt = (year) => plan.bigExpenses
+    .filter((e) => Number.isInteger(Number(e.age)) && Number(e.age) === year && year >= n(f.age) && year < n(f.endAge) && Number(e.cost) > 0)
+    .reduce((s, e) => s + Number(e.cost), 0);
+  let balance = n(f.assets);
+  let depletedAge = null, assetsAtRetire = null;
+  const yearly = [];
+  for (let year = n(f.age); year <= n(f.endAge); year++) {
+    const cost = costAt(year);
+    if (cost > 0) {
+      if (balance < cost) { balance = 0; if (depletedAge === null) depletedAge = year; }
+      else balance -= cost;
+    }
+    yearly.push({ age: year, assets: Math.round(balance) });
+    if (year === n(f.retireAge)) assetsAtRetire = Math.round(balance);
+    if (year === n(f.endAge)) break;
+    for (let month = 0; month < 12; month++) {
+      balance = balance * (1 + growth);
+      balance = year < n(f.retireAge) ? balance + n(f.monthlySaving) : balance - monthlySpend;
+      if (year >= pensionStart) balance = balance + pension;
+      if (balance < 0) { balance = 0; if (depletedAge === null) depletedAge = year; }
+    }
+  }
+  return { assetsAtRetire, depletedAge, finalAssets: Math.round(balance), yearly };
+}
+
+function randomExpenses(f) {
+  return Array.from({ length: int(0, 4) }, (_, k) => ({
+    id: 'e' + k, name: pick(['결혼', '자동차', '내 집 마련', '자녀 교육']),
+    age: rand() < 0.9 ? int(f.age, f.endAge - 1) : pick([f.age - 1, f.endAge, f.age + 0.5]), // 가끔 범위 밖·소수 나이
+    cost: rand() < 0.95 ? money(D.bigExpenseLimits.cost.max) : pick([0, -100, ''])
+  }));
+}
+
+group('큰 지출: 기준 계산과 결과 일치 (무작위 계획 + 큰 지출 0~4건)', N, (fail) => {
+  for (let i = 0; i < N; i++) {
+    const p = randomPlan();
+    p.bigExpenses = randomExpenses(p.finance);
+    const got = C.simulate(p), exp = referenceWithExpenses(p);
+    const same = got.ok && got.assetsAtRetire === exp.assetsAtRetire && got.depletedAge === exp.depletedAge &&
+      got.finalAssets === exp.finalAssets && got.yearly.every((y, k) => y.age === exp.yearly[k].age && y.assets === exp.yearly[k].assets);
+    const shortOk = got.shortfall === null || (got.shortfall.age === got.depletedAge && got.shortfall.lacking > 0);
+    if (!same || !shortOk) fail('불일치: ' + show(p));
+  }
+});
+
+group('큰 지출을 더하면 어느 나이의 자산도 늘지 않고 결과가 좋아지지 않음', N, (fail) => {
+  for (let i = 0; i < N; i++) {
+    const p = randomPlan();
+    p.bigExpenses = randomExpenses(p.finance);
+    const q = Object.assign({}, p, { bigExpenses: p.bigExpenses.concat({ id: 'more', name: '추가', age: int(p.finance.age, p.finance.endAge - 1), cost: int(1, 50000) }) });
+    const a = C.simulate(p), b = C.simulate(q);
+    if (score(b) > score(a) || b.yearly.some((y, k) => y.assets > a.yearly[k].assets)) fail(show(q));
+  }
+});
+
+group('큰 지출이 있어도 필요 월 저축액: 그 금액은 유지되고 1만 원 적으면 안 됨', NE, (fail) => {
+  for (let i = 0; i < NE; i++) {
+    const p = randomPlan();
+    p.bigExpenses = randomExpenses(p.finance);
+    const r = C.findRequiredSaving(p);
+    const lasts = (s) => C.simulate(Object.assign({}, p, { finance: Object.assign({}, p.finance, { monthlySaving: s }) })).lastsUntilEnd;
+    if (r !== null && (!lasts(r) || (r > 0 && lasts(r - 1)))) fail(r + '만 원: ' + show(p));
+  }
+});
+
 const total = groups.reduce((s, g) => s + g.count, 0);
 const failed = groups.filter((g) => g.failCount);
 console.log(`\n${groups.length}개 묶음, 총 ${total.toLocaleString('ko-KR')}건 검사 — ${failed.length ? '실패 ' + failed.length + '개 묶음' : '모두 통과'}`);

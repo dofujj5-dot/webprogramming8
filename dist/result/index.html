@@ -74,6 +74,7 @@
                 <li><span class="legend-swatch saving"></span>은퇴 전 (저축)</li>
                 <li><span class="legend-swatch retired"></span>은퇴 후 (생활비 사용)</li>
                 <li id="legend-lower"><span class="legend-swatch lower"></span>수익률 1%p 낮을 때</li>
+                <li id="legend-expense" hidden><span class="legend-swatch expense"></span>큰 지출</li>
               </ul>
             </div>
             <div class="chart-wrap">
@@ -129,6 +130,47 @@
               </p>
             </section>
           </div>
+
+          <!-- 큰 지출: 결혼·자동차·내 집 마련처럼 한 번에 나가는 돈 (11/30) -->
+          <section class="card expense-card" aria-labelledby="expense-title">
+            <h2 id="expense-title" class="card-title">큰 지출 (결혼·자동차·내 집 마련)</h2>
+            <p class="card-desc">정한 나이가 되는 해에 자산에서 한 번에 빼고 다시 계산합니다. 금액은 지금 돈 가치 기준이며, 내 집 마련처럼 대출을 쓰는 지출은 대출을 뺀 자기 돈만 넣습니다.</p>
+            <div class="expense-presets" id="expense-presets" role="group" aria-label="예시 항목 추가"></div>
+            <ul class="expense-list" id="expense-list"></ul>
+            <p class="expense-empty" id="expense-empty">추가한 큰 지출 없음</p>
+            <div class="expense-effect" id="expense-effect" hidden>
+              <p class="expense-effect-title" id="expense-effect-title"></p>
+              <dl class="expense-effect-list" id="expense-effect-list"></dl>
+            </div>
+            <details class="expense-custom">
+              <summary>목록에 없는 지출 직접 추가</summary>
+              <form class="expense-form" id="expense-form" novalidate>
+                <div class="field">
+                  <label for="expense-name">지출 이름</label>
+                  <input class="input" id="expense-name" maxlength="20" autocomplete="off" placeholder="예: 자녀 교육" aria-describedby="expense-name-error">
+                  <p id="expense-name-error" class="error-text" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="expense-age">나이</label>
+                  <div class="input-with-unit">
+                    <input class="input" id="expense-age" type="number" step="1" inputmode="numeric" aria-describedby="expense-age-error">
+                    <span>세</span>
+                  </div>
+                  <p id="expense-age-error" class="error-text" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="expense-cost">금액</label>
+                  <div class="input-with-unit">
+                    <input class="input" id="expense-cost" type="number" min="1" step="any" inputmode="decimal" aria-describedby="expense-cost-error">
+                    <span>만원</span>
+                  </div>
+                  <p id="expense-cost-error" class="error-text" hidden></p>
+                </div>
+                <button type="submit" class="button button-dark expense-add">추가</button>
+              </form>
+            </details>
+            <p class="expense-status" id="expense-status" aria-live="polite"></p>
+          </section>
 
           <!-- 중간 점검표: 저축하는 동안 나이별로 모여 있어야 할 자산 (11/22) -->
           <section class="card checkpoint-card" aria-labelledby="checkpoint-title">

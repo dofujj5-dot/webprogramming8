@@ -144,6 +144,7 @@ const compareTable = document.getElementById('compare-table');
 // (선택 기능) score와 prefer가 있는 줄은 두 계획 중 숫자가 앞서는 칸에 표시(badge)를 붙인다.
 //   score: 비교에 쓸 숫자 / prefer: 'low'면 작은 쪽, 'high'면 큰 쪽에 표시
 //   badge: 그 칸에 붙일 글자. '좋은 계획'이 아니라 무엇이 다른지만 알려주는 말로 쓴다.
+// show가 있는 줄은 show(results)가 true일 때만 보여준다.
 const COMPARE_ROWS = [
   {
     // 생활비가 많으면 하고 싶은 활동을 더 넣은 여유 있는 생활이라는 뜻이라, 큰 쪽에 '여유'를 붙인다.
@@ -169,6 +170,22 @@ const COMPARE_ROWS = [
     badge: '더 많이 모음'
   },
   {
+    // 큰 지출(결혼·자동차·내 집 마련 등, 결과 보기에서 입력). 두 계획 모두 없으면 줄을 숨긴다. (11/30 추가)
+    // 첫 줄은 합계, 둘째 줄은 무엇을 몇 세에 쓰는지.
+    label: '큰 지출',
+    show: function (results) {
+      return results.some(function (result) { return result.ok && result.bigExpenses.length > 0; });
+    },
+    value: function (plan, result) {
+      if (result.bigExpenses.length === 0) return '없음';
+      const names = result.bigExpenses.map(function (item) { return item.name + ' ' + item.age + '세'; });
+      return ['총 ' + FireCalc.formatMoney(result.bigExpenseTotal) + ' (' + result.bigExpenses.length + '건)', names.join(' · ')];
+    },
+    score: function (plan, result) { return result.bigExpenseTotal; },
+    prefer: 'low',
+    badge: '더 적음'
+  },
+  {
     label: '은퇴 시점 자산',
     value: function (plan, result) { return FireCalc.formatMoney(result.assetsAtRetire); },
     score: function (plan, result) { return result.assetsAtRetire; },
@@ -181,7 +198,7 @@ const COMPARE_ROWS = [
     label: '결과',
     value: function (plan, result) {
       if (result.lastsUntilEnd) return plan.finance.endAge + '세까지 유지';
-      return [result.depletedAge + '세에 자산 소진'].concat(fixTips(plan));
+      return [depletedText(result)].concat(fixTips(plan));
     },
     // 끝까지 유지되면 아주 큰 점수(1000), 아니면 소진 나이. 둘 다 소진이면 더 늦게 소진되는 쪽에 표시.
     score: function (plan, result) { return result.lastsUntilEnd ? 1000 : result.depletedAge; },
@@ -189,6 +206,12 @@ const COMPARE_ROWS = [
     badge: '더 오래 감'
   }
 ];
+
+// 자산이 바닥나는 때. 큰 지출을 낼 돈이 모자라 바닥났으면 그 지출을 적는다. (예: 40세 내 집 마련 때 자산 부족)
+function depletedText(result) {
+  if (result.shortfall) return result.shortfall.age + '세 ' + result.shortfall.name + ' 때 자산 부족';
+  return result.depletedAge + '세에 자산 소진';
+}
 
 // 자산이 바닥나는 계획을 끝까지 버티게 하는 방법 두 가지: 은퇴를 늦추거나, 매달 더 모으거나.
 function fixTips(plan) {
@@ -260,7 +283,7 @@ function recommendLines(plans, results) {
     const result = results[index];
     // 자산이 바닥나는 계획은 추천하지 않고, 결과 칸의 방법을 보라고 안내한다.
     if (!result.lastsUntilEnd) {
-      return side + ' 계획: ' + result.depletedAge + '세에 자산 소진, 지금 그대로는 추천하기 어려움';
+      return side + ' 계획: ' + depletedText(result) + ', 지금 그대로는 추천하기 어려움';
     }
     if (goods[index].length === 0) {
       return side + ' 계획: 다른 계획보다 앞서는 점 없음';
@@ -344,6 +367,7 @@ function renderCompareTable() {
   // 나머지 줄: COMPARE_ROWS를 한 줄씩
   const tbody = document.createElement('tbody');
   COMPARE_ROWS.forEach(function (row) {
+    if (row.show && !row.show(results)) return;
     const tr = document.createElement('tr');
     const th = createCell('th', row.label);
     th.scope = 'row';

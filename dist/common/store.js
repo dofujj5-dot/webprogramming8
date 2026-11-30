@@ -12,7 +12,8 @@
  *   activities: ['walk', 'cafe'],                        // 고른 활동 id 목록 (직접 추가한 활동의 id도 들어감)
  *   customActivities: [{ id: 'custom-…', name: '캠핑', costType: 'yearly', cost: 150 }],  // 직접 추가한 활동 (고르지 않은 것도 보관)
  *   budget: { essential: 160, hobby: 20, travel: 240 },  // 만원. essential·hobby는 월, travel은 연
- *   finance: { age, assets, monthlySaving, retireAge, endAge, returnRate }  // FireData.defaultFinance 참고
+ *   finance: { age, assets, monthlySaving, retireAge, endAge, returnRate },  // FireData.defaultFinance 참고
+ *   bigExpenses: [{ id: 'expense-…', name: '결혼', icon: '💍', age: 33, cost: 3000 }]  // 큰 지출 (만원, 그 나이에 한 번). 결과 보기에서 씀
  * }
  * 저장한 계획(plan)은 draft에 id, name, savedAt이 더해진 모양입니다.
  */
@@ -51,7 +52,8 @@ window.FireStore = (function () {
       activities: [],
       customActivities: [],
       budget: { essential: slow.essential, hobby: slow.hobby, travel: slow.travel },
-      finance: clone(FireData.defaultFinance)
+      finance: clone(FireData.defaultFinance),
+      bigExpenses: []
     };
   }
 
@@ -65,7 +67,8 @@ window.FireStore = (function () {
       activities: Array.isArray(saved.activities) ? saved.activities : base.activities,
       customActivities: Array.isArray(saved.customActivities) ? saved.customActivities : base.customActivities,
       budget: Object.assign(base.budget, saved.budget),
-      finance: Object.assign(base.finance, saved.finance)
+      finance: Object.assign(base.finance, saved.finance),
+      bigExpenses: Array.isArray(saved.bigExpenses) ? saved.bigExpenses : base.bigExpenses
     };
   }
 
@@ -79,6 +82,7 @@ window.FireStore = (function () {
     if (patch.customActivities !== undefined) draft.customActivities = clone(patch.customActivities);
     if (patch.budget) Object.assign(draft.budget, patch.budget);
     if (patch.finance) Object.assign(draft.finance, patch.finance);
+    if (patch.bigExpenses !== undefined) draft.bigExpenses = clone(patch.bigExpenses);
     write(DRAFT_KEY, draft);
     return clone(draft);
   }
@@ -137,7 +141,8 @@ window.FireStore = (function () {
       activities: plan.activities,
       customActivities: plan.customActivities,
       budget: plan.budget,
-      finance: plan.finance
+      finance: plan.finance,
+      bigExpenses: plan.bigExpenses || [] // 11/30 이전에 저장한 계획에는 큰 지출 칸이 없다
     });
     return getDraft();
   }

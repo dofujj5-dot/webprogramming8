@@ -106,9 +106,16 @@ function renderVerdict(result) {
   document.getElementById('verdict-label').textContent =
     result.lastsUntilEnd ? '이 가정이라면 · 유지 가능' : '이 가정이라면 · 자산 부족';
   const basis = '은퇴 시점 자산 ' + money(result.assetsAtRetire) + ' · 월평균 생활비 ' + money(result.monthlyCost) + ' · ' +
-    (result.pensionMonthly > 0 ? '국민연금 월 ' + money(result.pensionMonthly) + '(' + result.pensionStartAge + '세부터)' : '국민연금 미포함');
+    (result.pensionMonthly > 0 ? '국민연금 월 ' + money(result.pensionMonthly) + '(' + result.pensionStartAge + '세부터)' : '국민연금 미포함') +
+    (result.bigExpenses.length ? ' · 큰 지출 총 ' + money(result.bigExpenseTotal) : '');
+  const short = result.shortfall;
 
-  if (result.lastsUntilEnd) {
+  if (shortBeforeRetire(result)) {
+    // 은퇴 전 큰 지출을 낼 돈이 모자란 경우: 은퇴 나이와 상관없이 그 나이에 부족하다
+    document.getElementById('verdict-title').textContent = short.age + '세 ' + short.name + ' 비용을 낼 자산이 부족합니다.';
+    document.getElementById('verdict-detail').textContent =
+      short.age + '세 자산 ' + money(short.assets) + ' · ' + short.name + ' ' + money(short.cost) + ' → ' + money(short.lacking) + ' 부족';
+  } else if (result.lastsUntilEnd) {
     document.getElementById('verdict-title').textContent =
       f.retireAge + '세에 은퇴해도 ' + f.endAge + '세까지 자산이 유지됩니다.';
     document.getElementById('verdict-detail').textContent = basis + ' → ' + f.endAge + '세에 ' + money(result.finalAssets) + ' 남음';
@@ -116,18 +123,29 @@ function renderVerdict(result) {
     document.getElementById('verdict-title').textContent =
       f.retireAge + '세에 은퇴하면 ' + result.depletedAge + '세에 자산이 바닥납니다.';
     // 무엇을 바꾸면 되는지는 바로 아래 제안 칸에서 숫자로 보여준다.
-    document.getElementById('verdict-detail').textContent = basis + ' → ' + f.endAge + '세까지 ' + (f.endAge - result.depletedAge) + '년 부족';
+    document.getElementById('verdict-detail').textContent = basis + ' → ' +
+      (short ? short.age + '세 ' + short.name + ' ' + money(short.cost) + ' 지출 때 ' + money(short.lacking) + ' 부족'
+        : f.endAge + '세까지 ' + (f.endAge - result.depletedAge) + '년 부족');
   }
+}
+
+// 은퇴 전에 큰 지출을 낼 돈이 모자라면 그 정보 ({ age, name, … }), 아니면 null
+function shortBeforeRetire(result) {
+  const short = result.shortfall;
+  return short && short.age < Number(plan.finance.retireAge) ? short : null;
 }
 
 // ---------- 이렇게 바꾸면 돼요 / 여유가 이만큼 있어요 ----------
 // 은퇴 나이·월 저축·기본 생활비 중 하나만 바꿨을 때 계획 종료 나이까지 유지되는 값.
 // 자산이 부족하면 '필요한 값', 유지되면 '바꿔도 되는 범위'를 보여준다. apply가 있으면 '계산해 보기' 버튼이 붙고,
 // tight는 그 값이 이미 한계(더 바꾸면 바닥남)라는 뜻이다.
-function retireOption(lasts) {
+function retireOption(lasts, short) {
   const f = plan.finance;
   const retireAge = Number(f.retireAge);
   const option = { label: '은퇴 나이' };
+  if (!lasts && short) {
+    return Object.assign(option, { value: '늦추는 것만으로는 어려움', note: short.age + '세 ' + short.name + ' 때 부족은 은퇴 전 일이라 은퇴 나이와 관계없음' });
+  }
   if (!lasts && earliest === null) {
     const latest = Math.min(Number(f.endAge) - 1, FireData.financeLimits.retireAge.max);
     return Object.assign(option, { value: '늦추는 것만으로는 어려움', note: latest + '세까지 늦춰도 ' + f.endAge + '세 전에 소진' });
@@ -163,11 +181,14 @@ function savingOption(lasts) {
   return Object.assign(option, { value: '지금 저축이 딱 맞음', note: '더 줄이면 ' + f.endAge + '세 전에 소진', tight: true });
 }
 
-function essentialOption(lasts) {
+function essentialOption(lasts, short) {
   const range = FireData.budgetLimits.essential;
   const current = Number(plan.budget.essential);
   const endAge = plan.finance.endAge;
   const option = { label: '기본 생활비 (주거·식비·교통)' };
+  if (!lasts && short) {
+    return Object.assign(option, { value: '줄이는 것만으로는 어려움', note: '은퇴 후 생활비라 ' + short.age + '세 ' + short.name + ' 때 부족과 관계없음' });
+  }
   if (!lasts && affordable === null) {
     return Object.assign(option, { value: '줄이는 것만으로는 어려움', note: '월 ' + money(range.min) + '까지 줄여도 부족' });
   }
@@ -194,7 +215,8 @@ function applyLabel(values) {
 function renderOptions(result) {
   const lasts = result.lastsUntilEnd;
   const endAge = plan.finance.endAge;
-  const options = [retireOption(lasts), savingOption(lasts), essentialOption(lasts)];
+  const short = shortBeforeRetire(result);
+  const options = [retireOption(lasts, short), savingOption(lasts), essentialOption(lasts, short)];
   const tight = options.every((option) => option.tight); // 유지는 되지만 셋 다 한계인 경우
   let title = endAge + '세까지 유지하려면';
   let desc = '셋 중 하나만 바꿨을 때 필요한 값입니다. 나머지는 지금 입력 그대로입니다.';
@@ -263,7 +285,9 @@ function renderStats(result, earliest) {
     { label: '월평균 생활비', value: money(result.monthlyCost), note: '1년 ' + money(result.annualCost) },
     result.lastsUntilEnd
       ? { label: '자산 유지', value: f.endAge + '세까지 유지', note: f.endAge + '세 자산 ' + money(result.finalAssets) }
-      : { label: '자산 유지', value: result.depletedAge + '세에 소진', note: f.endAge + '세까지 ' + (f.endAge - result.depletedAge) + '년 부족', warn: true },
+      : result.shortfall
+        ? { label: '자산 유지', value: result.shortfall.age + '세에 부족', note: result.shortfall.name + ' 때 ' + money(result.shortfall.lacking) + ' 부족', warn: true }
+        : { label: '자산 유지', value: result.depletedAge + '세에 소진', note: f.endAge + '세까지 ' + (f.endAge - result.depletedAge) + '년 부족', warn: true },
     { label: '가장 빠른 은퇴 나이', value: earliest ? earliest + '세' : '계산 범위 내 미충족', note: f.endAge + '세까지 유지되는 기준' }
   ];
   const grid = document.getElementById('stat-grid');
@@ -309,7 +333,8 @@ function renderChart(result, lower) {
 
   const root = svg('svg', { width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img',
     'aria-label': startAge + '세부터 ' + endAge + '세까지 나이별 자산 그래프. 은퇴 시점 자산 ' + money(result.assetsAtRetire) +
-      (result.lastsUntilEnd ? ', 계획 종료 나이까지 유지' : ', ' + result.depletedAge + '세에 소진') });
+      (result.lastsUntilEnd ? ', 계획 종료 나이까지 유지' : ', ' + result.depletedAge + '세에 소진') +
+      result.bigExpenses.map((e) => ', ' + e.age + '세 ' + e.name + ' ' + money(e.cost) + ' 지출').join('') });
 
   // 가로 눈금선과 금액 글자
   for (let value = 0; value <= maxValue; value += scale.step) {
@@ -357,14 +382,24 @@ function renderChart(result, lower) {
     root.append(pensionLabel);
   }
 
+  // 큰 지출: 그 나이의 자산(뺀 뒤 금액)에 점을 찍는다. 같은 나이의 여러 건은 점 하나.
+  const expenseAges = [...new Set(result.bigExpenses.map((e) => e.age))];
+  expenseAges.forEach((age) => {
+    const point = data.find((d) => d.age === age);
+    if (point) root.append(svg('circle', { cx: x(age), cy: y(point.assets), r: 5, class: 'expense-dot' }));
+  });
+  document.getElementById('legend-expense').hidden = expenseAges.length === 0;
+
   // 자산 소진 지점
   if (result.depletedAge !== null) {
     const cx = x(result.depletedAge);
     root.append(svg('circle', { cx, cy: y(0), r: 5, class: 'depleted-dot' }));
-    // 소진 이후는 0으로 평평하므로 점 오른쪽 위가 비어 있다. 오른쪽 끝 근처면 왼쪽에 쓴다.
-    const nearRight = cx > width - 90;
-    const label = svg('text', { x: nearRight ? cx - 10 : cx + 10, y: y(0) - 10, 'text-anchor': nearRight ? 'end' : 'start', class: 'marker-text is-warn' });
-    label.textContent = result.depletedAge + '세 소진';
+    // 소진 이후는 0으로 평평하므로 점 오른쪽 위가 비어 있다. 오른쪽 끝 근처이거나,
+    // 은퇴 전 큰 지출로 바닥난 뒤 저축으로 다시 늘어 오른쪽에 선이 지나가면 왼쪽에 쓴다.
+    const rising = data.some((d) => d.age > result.depletedAge && d.age <= result.depletedAge + 3 && d.assets > 0);
+    const toLeft = cx > width - 90 || rising;
+    const label = svg('text', { x: toLeft ? cx - 10 : cx + 10, y: y(0) - 10, 'text-anchor': toLeft ? 'end' : 'start', class: 'marker-text is-warn' });
+    label.textContent = result.depletedAge + (result.shortfall ? '세 부족' : '세 소진');
     root.append(label);
   }
 
@@ -374,12 +409,12 @@ function renderChart(result, lower) {
   root.append(guide, dot);
 
   box.replaceChildren(root);
-  chartState = { data, lowerData: lower ? lower.yearly : null, startAge, endAge, x, y, pad, width, guide, dot, root };
+  chartState = { data, lowerData: lower ? lower.yearly : null, expenses: result.bigExpenses, startAge, endAge, x, y, pad, width, guide, dot, root };
 }
 
 function showTooltip(event) {
   if (!chartState) return;
-  const { data, lowerData, startAge, endAge, x, y, pad, width, guide, dot, root } = chartState;
+  const { data, lowerData, expenses, startAge, endAge, x, y, pad, width, guide, dot, root } = chartState;
   const rect = root.getBoundingClientRect();
   const px = event.clientX - rect.left;
   const ratio = Math.min(Math.max((px - pad.left) / (width - pad.left - pad.right), 0), 1);
@@ -394,8 +429,10 @@ function showTooltip(event) {
   dot.setAttribute('visibility', 'visible');
   const tip = document.getElementById('chart-tooltip');
   const lowerPoint = lowerData && lowerData.find((d) => d.age === age);
+  const due = expenses.filter((e) => e.age === age);
   tip.textContent = age + '세 · ' + money(point.assets) + (point.phase === 'retired' ? ' (은퇴 후)' : ' (저축 중)') +
-    (lowerPoint ? ' · ' + lowerBy() + '%p 낮으면 ' + money(lowerPoint.assets) : '');
+    (lowerPoint ? ' · ' + lowerBy() + '%p 낮으면 ' + money(lowerPoint.assets) : '') +
+    (due.length ? '\n' + expenseText(due) + ' 지출 뒤 금액' : ''); // 툴팁이 너무 길어지지 않게 둘째 줄에
   tip.hidden = false;
   const left = Math.min(Math.max(x(age), 70), width - 70);
   tip.style.left = left + 'px';
@@ -413,7 +450,9 @@ function hideTooltip() {
 function renderTable(result, lower) {
   const retireAge = Number(plan.finance.retireAge);
   const last = result.yearly[result.yearly.length - 1].age;
-  const rows = result.yearly.filter((d) => d.age % 5 === 0 || d.age === retireAge || d.age === last || d === result.yearly[0]);
+  const expenseAt = (age) => result.bigExpenses.filter((e) => e.age === age);
+  const rows = result.yearly.filter((d) => d.age % 5 === 0 || d.age === retireAge || d.age === last || d === result.yearly[0] ||
+    expenseAt(d.age).length > 0);
   const lowerAssets = (age) => money(lower.yearly.find((d) => d.age === age).assets);
   const table = document.getElementById('yearly-table');
   table.replaceChildren(
@@ -423,12 +462,14 @@ function renderTable(result, lower) {
       el('td', {}, d.age + '세' + (d.age === retireAge ? ' (은퇴)' : '')),
       el('td', {}, money(d.assets)),
       ...(lower ? [el('td', {}, lowerAssets(d.age))] : []),
-      el('td', {}, d.phase === 'retired' ? '은퇴 후' : '저축 중')))));
+      el('td', {}, (d.phase === 'retired' ? '은퇴 후' : '저축 중') +
+        (expenseAt(d.age).length ? ' · ' + expenseText(expenseAt(d.age)) + ' 지출' : ''))))));
 }
 
 // ---------- 수익률이 낮아도 괜찮을까요? ----------
 function lastsText(result) {
-  return result.lastsUntilEnd ? plan.finance.endAge + '세까지 유지' : result.depletedAge + '세에 소진';
+  if (result.lastsUntilEnd) return plan.finance.endAge + '세까지 유지';
+  return result.shortfall ? result.shortfall.age + '세 ' + result.shortfall.name + ' 때 부족' : result.depletedAge + '세에 소진';
 }
 
 function requiredText(saving) {
@@ -504,7 +545,8 @@ function renderSummary(result) {
     ['월 저축액', money(f.monthlySaving)],
     ['세후 월 소득 · 저축률', FireCalc.savingRate(f) === null ? '입력 안 함' : '월 ' + money(f.monthlyIncome) + ' · ' + percent(FireCalc.savingRate(f))],
     ['실질 수익률 · 계획 종료', f.returnRate + '% · ' + f.endAge + '세'],
-    ['국민연금', result.pensionMonthly > 0 ? '월 ' + money(result.pensionMonthly) + ' · ' + result.pensionStartAge + '세부터' : '입력 안 함']
+    ['국민연금', result.pensionMonthly > 0 ? '월 ' + money(result.pensionMonthly) + ' · ' + result.pensionStartAge + '세부터' : '입력 안 함'],
+    ['큰 지출', result.bigExpenses.length ? result.bigExpenses.length + '건 · 총 ' + money(result.bigExpenseTotal) : '입력 안 함']
   ];
   document.getElementById('summary-list').replaceChildren(...rows.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)]));
 }
@@ -519,14 +561,17 @@ function renderCheckpoints(result) {
   const points = result.yearly.filter((d) => d.age === age || d.age === retireAge || (d.age < retireAge && d.age % gap === 0));
   document.getElementById('checkpoint-desc').textContent =
     '지금 자산 ' + money(f.assets) + '에 매달 ' + money(f.monthlySaving) + '씩 저축하고 실질 수익률 ' + f.returnRate +
-    '%로 불어날 때의 나이별 자산입니다. 해마다 실제 자산이 이 금액 이상인지 확인하는 기준으로 씁니다.';
+    '%로 불어날 때의 나이별 자산입니다.' + (result.bigExpenses.length ? ' 큰 지출은 정한 나이에 뺀 금액입니다.' : '') +
+    ' 해마다 실제 자산이 이 금액 이상인지 확인하는 기준으로 씁니다.';
   document.getElementById('checkpoints').replaceChildren(...points.map((d) => el('li', d.age === retireAge ? { class: 'is-retire' } : {},
     el('span', { class: 'checkpoint-age' }, d.age + '세' + (d.age === age ? ' · 지금' : d.age === retireAge ? ' · 은퇴' : '')),
     el('strong', { class: 'checkpoint-value' }, money(d.assets)))));
   const warn = document.getElementById('checkpoint-warn');
   warn.hidden = result.lastsUntilEnd;
-  warn.textContent = result.lastsUntilEnd ? '' : '지금 계획대로면 ' + result.depletedAge +
-    '세에 자산이 바닥납니다. 맨 위 제안을 적용하면 점검표도 함께 바뀝니다.';
+  const short = result.shortfall;
+  warn.textContent = result.lastsUntilEnd ? '' : '지금 계획대로면 ' +
+    (short ? short.age + '세 ' + short.name + ' 때 ' + money(short.lacking) + '이 부족합니다.' : result.depletedAge + '세에 자산이 바닥납니다.') +
+    ' 맨 위 제안을 적용하면 점검표도 함께 바뀝니다.';
 }
 
 // ---------- 계산 가정 ----------
@@ -615,6 +660,181 @@ function renderSavingNeed(result) {
   incomeEl.textContent = incomeText || '';
 }
 
+// ---------- 큰 지출 (결혼·자동차·내 집 마련) ----------
+// 목록은 plan.bigExpenses에 두고 FireStore로 저장한다. 계산은 FireCalc.simulate가 한다.
+let expenseSequence = 0;
+
+// [{ name: '결혼', cost: 3000 }, …] → '결혼 3,000만 원 · 자동차 3,000만 원'
+function expenseText(list) {
+  return list.map((e) => e.name + ' ' + money(e.cost)).join(' · ');
+}
+
+function newExpenseId() {
+  expenseSequence += 1;
+  return 'expense-' + Date.now().toString(36) + '-' + expenseSequence;
+}
+
+function expenseAgeRange() {
+  return FireCalc.bigExpenseAgeRange(plan.finance);
+}
+
+// 목록을 바꾼 뒤 저장하고 다시 계산한다. 가장 빠른 은퇴 나이도 큰 지출에 따라 달라진다.
+function saveExpenses(list) {
+  plan.bigExpenses = list;
+  FireStore.updateDraft({ bigExpenses: list });
+  updateEarliest();
+  render();
+}
+
+function expenseStatus(text, isError) {
+  const status = document.getElementById('expense-status');
+  status.textContent = text;
+  status.classList.toggle('is-error', Boolean(isError));
+}
+
+function addExpense(expense) {
+  const check = FireCalc.validateBigExpense(expense, plan.finance, plan.bigExpenses);
+  if (!check.ok) return check;
+  const item = { id: newExpenseId(), name: String(expense.name).trim(), icon: expense.icon || '✏️', age: Number(expense.age), cost: Number(expense.cost) };
+  saveExpenses(plan.bigExpenses.concat(item));
+  renderExpenseList();
+  expenseStatus(item.name + ' 추가 완료 · ' + item.age + '세 ' + money(item.cost));
+  return check;
+}
+
+function addPreset(preset) {
+  const range = expenseAgeRange();
+  const check = addExpense({ name: preset.name, icon: preset.icon, cost: preset.cost, age: Math.min(range.min + preset.afterYears, range.max) });
+  if (!check.ok) expenseStatus(check.errors.count || Object.values(check.errors)[0], true);
+}
+
+function removeExpense(id) {
+  const index = plan.bigExpenses.findIndex((e) => e.id === id);
+  const removed = plan.bigExpenses[index];
+  saveExpenses(plan.bigExpenses.filter((e) => e.id !== id));
+  renderExpenseList();
+  expenseStatus(removed.name + ' 삭제 완료');
+  // 지운 줄의 다음 줄(없으면 앞 줄, 그것도 없으면 예시 버튼)로 키보드 위치를 옮긴다
+  const buttons = document.querySelectorAll('.expense-remove');
+  const next = buttons[Math.min(index, buttons.length - 1)] || document.querySelector('.expense-preset');
+  next.focus();
+}
+
+// 줄 안의 나이·금액을 고쳤을 때 (입력을 마치면: change). 올바른 값이면 저장하고 다시 계산한다.
+function editExpense(id, field, input, row) {
+  const current = plan.bigExpenses.find((e) => e.id === id);
+  const others = plan.bigExpenses.filter((e) => e.id !== id);
+  const changed = Object.assign({}, current, { [field]: input.value });
+  const check = FireCalc.validateBigExpense(changed, plan.finance, others);
+  const error = row.querySelector('.error-text');
+  const message = check.errors[field];
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  if (message) {
+    error.hidden = false;
+    error.textContent = message;
+    return;
+  }
+  // 같은 줄의 다른 칸이 아직 잘못돼 있으면 그 칸의 오류 문구는 그대로 둔다
+  if (!row.querySelector('input[aria-invalid="true"]')) {
+    error.hidden = true;
+    error.textContent = '';
+    row.classList.remove('is-out');
+  }
+  saveExpenses(plan.bigExpenses.map((e) => (e.id === id ? Object.assign({}, e, { [field]: Number(input.value) }) : e)));
+  row.querySelector('.expense-money').textContent = money(Number(changed.cost));
+  expenseStatus(current.name + ' 변경 완료 · ' + changed.age + '세 ' + money(Number(changed.cost)));
+}
+
+function expenseRow(expense) {
+  const range = expenseAgeRange();
+  const inRange = Number.isInteger(Number(expense.age)) && expense.age >= range.min && expense.age <= range.max;
+  const errorId = expense.id + '-error';
+  const field = (key, labelText, unit, attrs) => {
+    const input = el('input', Object.assign({ class: 'input', type: 'number', id: expense.id + '-' + key, value: expense[key], 'aria-describedby': errorId }, attrs));
+    return el('div', { class: 'expense-field' },
+      el('label', { for: input.id }, el('span', { class: 'visually-hidden' }, expense.name + ' '), labelText),
+      el('div', { class: 'input-with-unit' }, input, el('span', {}, unit)));
+  };
+  const row = el('li', { class: 'expense-item' + (inRange ? '' : ' is-out') },
+    el('p', { class: 'expense-name' }, (expense.icon ? expense.icon + ' ' : '') + expense.name),
+    field('age', '나이', '세', { min: range.min, max: range.max, step: 1, inputmode: 'numeric' }),
+    field('cost', '금액', '만원', { min: FireData.bigExpenseLimits.cost.min, max: FireData.bigExpenseLimits.cost.max, step: 'any', inputmode: 'decimal' }),
+    el('p', { class: 'expense-money' }, money(expense.cost)),
+    el('button', { type: 'button', class: 'button button-small button-outline expense-remove', 'aria-label': expense.name + ' 삭제' }, '삭제'),
+    el('p', { class: 'error-text', id: errorId, hidden: '' },
+      inRange ? '' : '지금 나이·계획 종료 나이 범위(' + range.min + '~' + range.max + '세) 밖이라 계산에서 제외'));
+  if (!inRange) row.lastChild.hidden = false;
+  row.querySelectorAll('input').forEach((input) => {
+    const key = input.id.endsWith('-age') ? 'age' : 'cost';
+    input.addEventListener('change', () => editExpense(expense.id, key, input, row));
+  });
+  row.querySelector('.expense-remove').addEventListener('click', () => removeExpense(expense.id));
+  return row;
+}
+
+// 줄 목록은 추가·삭제할 때만 다시 만든다 (입력 중인 칸이 사라지지 않도록)
+function renderExpenseList() {
+  document.getElementById('expense-list').replaceChildren(...plan.bigExpenses.map(expenseRow));
+  document.getElementById('expense-empty').hidden = plan.bigExpenses.length > 0;
+}
+
+// 큰 지출을 넣기 전과 넣은 뒤 비교 (가장 빠른 은퇴 나이, 자산 유지, 필요한 월 저축)
+function renderExpenseEffect(result) {
+  const box = document.getElementById('expense-effect');
+  box.hidden = result.bigExpenses.length === 0;
+  if (box.hidden) return;
+  const f = plan.finance;
+  const without = FireCalc.simulate(withoutExpenses());
+  const ageText = (age) => (age ? age + '세' : '계산 범위 내 미충족');
+  document.getElementById('expense-effect-title').textContent =
+    '큰 지출 ' + result.bigExpenses.length + '건 · 총 ' + money(result.bigExpenseTotal) + ' · 넣기 전 → 넣은 뒤';
+  const rows = [
+    ['가장 빠른 은퇴 나이', ageText(earliestWithout), ageText(earliest)],
+    [f.retireAge + '세 은퇴 시 자산', lastsText(without), lastsText(result)],
+    [f.retireAge + '세 은퇴에 필요한 월 저축', requiredText(requiredWithout), requiredText(required)]
+  ];
+  document.getElementById('expense-effect-list').replaceChildren(...rows.flatMap(([term, before, after]) => [
+    el('dt', {}, term),
+    el('dd', {}, before + ' → ', el('strong', {}, after))]));
+}
+
+function setupExpenses() {
+  document.getElementById('expense-presets').replaceChildren(...FireData.bigExpensePresets.map((preset) => {
+    // 화면 읽기 프로그램에는 '결혼 추가, 예시 3,000만 원'처럼 읽히게 숨은 글자를 넣는다
+    const button = el('button', { type: 'button', class: 'button button-small button-outline expense-preset' },
+      '+ ' + preset.icon + ' ' + preset.name, el('span', { class: 'visually-hidden' }, ' 추가, '),
+      el('span', { class: 'expense-preset-cost' }, '예시 ' + money(preset.cost)));
+    button.addEventListener('click', () => addPreset(preset));
+    return button;
+  }));
+
+  const range = expenseAgeRange();
+  const ageInput = document.getElementById('expense-age');
+  ageInput.min = range.min;
+  ageInput.max = range.max;
+  document.getElementById('expense-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const fields = { name: document.getElementById('expense-name'), age: ageInput, cost: document.getElementById('expense-cost') };
+    const check = addExpense({ name: fields.name.value, age: fields.age.value, cost: fields.cost.value });
+    Object.entries(fields).forEach(([key, input]) => {
+      const error = document.getElementById('expense-' + key + '-error');
+      error.hidden = !check.errors[key];
+      error.textContent = check.errors[key] || '';
+      input.setAttribute('aria-invalid', check.errors[key] ? 'true' : 'false');
+    });
+    if (check.ok) {
+      Object.values(fields).forEach((input) => { input.value = ''; });
+      fields.name.focus();
+    } else if (check.errors.count) {
+      expenseStatus(check.errors.count, true);
+    } else {
+      const first = Object.keys(fields).find((key) => check.errors[key]);
+      fields[first].focus();
+    }
+  });
+  renderExpenseList();
+}
+
 // ---------- 인쇄·PDF 저장 ----------
 function setupPrint() {
   const yearlyTable = document.querySelector('.chart-table');
@@ -654,12 +874,20 @@ let lowerEarliest = null; // 수익률이 낮을 때의 가장 빠른 은퇴 나
 let required = null;      // 희망 은퇴 나이에 필요한 최소 월 저축 (만원)
 let lowerRequired = null; // 수익률이 낮을 때의 필요한 월 저축
 let affordable = null;    // 희망 은퇴 나이·월 저축 그대로 유지되는 가장 큰 기본 생활비 (만원)
+let earliestWithout = null; // 큰 지출을 넣기 전 가장 빠른 은퇴 나이 (큰 지출 비교용)
+let requiredWithout = null; // 큰 지출을 넣기 전 필요한 월 저축
 let original = null;      // 이 페이지를 열 때(또는 예시 값을 넣을 때) 은퇴 나이·월 저축·기본 생활비. '되돌리기'에 쓴다
 
 // 가장 빠른 은퇴 나이는 은퇴 나이와 상관없으므로 처음과 생활비·저축을 바꿀 때만 계산한다.
 function updateEarliest() {
   earliest = FireCalc.findEarliestRetireAge(plan);
   lowerEarliest = canLower() ? FireCalc.findEarliestRetireAge(lowerPlan()) : null;
+  earliestWithout = plan.bigExpenses.length ? FireCalc.findEarliestRetireAge(withoutExpenses()) : earliest;
+}
+
+// 같은 계획에서 큰 지출만 뺀 복사본
+function withoutExpenses() {
+  return Object.assign({}, plan, { bigExpenses: [] });
 }
 
 // 필요한 월 저축·유지되는 기본 생활비는 은퇴 나이·생활비·저축에 따라 달라지므로 그릴 때마다 계산한다.
@@ -667,6 +895,7 @@ function updateRequired() {
   required = FireCalc.findRequiredSaving(plan);
   lowerRequired = canLower() ? FireCalc.findRequiredSaving(lowerPlan()) : null;
   affordable = FireCalc.findAffordableEssential(plan);
+  requiredWithout = plan.bigExpenses.length ? FireCalc.findRequiredSaving(withoutExpenses()) : required;
 }
 
 function render() {
@@ -682,6 +911,7 @@ function render() {
   renderSummary(result);
   renderCheckpoints(result);
   renderAssumptions(result);
+  renderExpenseEffect(result);
   updateRetireOutput();
   updateEssentialOutput(result);
   renderSavingNeed(result);
@@ -701,6 +931,7 @@ function start() {
   updateEarliest();
   setupRetireSlider();
   setupEssentialSlider();
+  setupExpenses();
   document.getElementById('options-reset').addEventListener('click', () => applyValues(original));
   setupSaveForm();
   setupPrint();

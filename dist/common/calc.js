@@ -8,22 +8,27 @@
  * 함수 설명과 예시는 common/README.md에 있습니다.
  */
 window.FireCalc = (function () {
-  // 결과 화면에 보여줄 계산 가정. 국민연금 문장은 입력 여부에 따라 assumptionsFor()에서 바뀐다.
+  // 결과 화면에 보여줄 계산 가정. 국민연금·큰 지출 문장은 입력 여부에 따라 assumptionsFor()에서 바뀐다.
   const ASSUMPTIONS = [
     '모든 금액은 지금 돈 가치 기준입니다. 수익률도 물가 상승률을 뺀 실질 수익률을 씁니다. (예: 예금 이자 3% − 물가 2% = 실질 1%)',
     '입력한 실질 수익률이 매년 똑같다고 가정합니다. 실제 수익률은 해마다 오르내리고 손실이 나는 해도 있습니다.',
     '현재 자산은 바로 꺼내 쓸 수 있는 돈으로 봅니다. 지금 사는 집처럼 팔지 않을 자산은 넣지 않습니다.',
     '은퇴 전에는 매달 월 저축액을 더하고, 은퇴 후에는 매달 월평균 생활비를 뺍니다. 1년 여행비는 12로 나눠 매달 뺍니다.',
-    '세금, 건강보험료, 나이가 들며 늘어나는 의료비, 집 구입 같은 큰 지출은 반영하지 않았습니다.'
+    '세금, 건강보험료, 나이가 들며 늘어나는 의료비는 반영하지 않았습니다.'
   ];
 
-  function assumptionsFor(finance) {
+  // expenses: 계산에 넣은 큰 지출 목록 (bigExpensesIn의 결과)
+  function assumptionsFor(finance, expenses) {
     const pension = Number(finance.pensionMonthly) || 0;
     const pensionLine = pension > 0
       ? '국민연금은 ' + pensionStartOf(finance) + '세부터 매달 ' + formatMoney(pension) + '을 더합니다. (지금 돈 가치 기준 예상액)'
       : '국민연금은 입력하지 않아 0원으로 계산했습니다. 실제로 받으면 결과가 더 좋아집니다.';
+    const expenseLine = expenses.length
+      ? '큰 지출 ' + expenses.length + '건(총 ' + formatMoney(sumCost(expenses)) + ')은 정한 나이가 되는 해 첫 달에 자산에서 한 번에 뺍니다. ' +
+        '대출로 내는 부분은 빼고 자기 돈만 넣으며, 대출 상환액은 월 저축액에 이미 반영됐다고 봅니다.'
+      : '결혼·자동차·내 집 마련 같은 큰 지출은 입력하지 않아 반영하지 않았습니다.';
     const list = ASSUMPTIONS.slice();
-    list.splice(4, 0, pensionLine);
+    list.splice(4, 0, pensionLine, expenseLine);
     if (toNumber(finance.monthlyIncome) > 0) {
       list.push('필요한 세후 월 소득은 지금 지출(세후 월 소득 − 월 저축액)이 은퇴 전까지 그대로라고 보고 계산합니다. 연봉 인상과 이직은 반영하지 않습니다.');
     }
@@ -147,10 +152,63 @@ window.FireCalc = (function () {
     return { ok: Object.keys(errors).length === 0, errors };
   }
 
+  // ---------- 큰 지출 (결혼·자동차·내 집 마련처럼 한 번에 나가는 돈) ----------
+  // 큰 지출 나이로 쓸 수 있는 범위: 현재 나이 ~ 계획 종료 나이 − 1세 (종료 나이에서 계산이 끝나므로)
+  function bigExpenseAgeRange(finance) {
+    return { min: Number(finance.age), max: Number(finance.endAge) - 1 };
+  }
+
+  function sumCost(expenses) {
+    return expenses.reduce((sum, item) => sum + item.cost, 0);
+  }
+
+  // 계산에 넣을 큰 지출: 나이가 범위 안이고 금액이 0보다 큰 것만, 나이 순서로.
+  // (현재 나이나 계획 종료 나이를 나중에 바꿔 범위 밖이 된 항목은 계산에서 빠진다)
+  function bigExpensesIn(plan) {
+    const range = bigExpenseAgeRange(plan.finance);
+    const list = Array.isArray(plan.bigExpenses) ? plan.bigExpenses : [];
+    return list
+      .map((item) => ({ id: item.id, name: String(item.name || '큰 지출'), age: Number(item.age), cost: Number(item.cost) }))
+      .filter((item) => Number.isInteger(item.age) && item.age >= range.min && item.age <= range.max &&
+        Number.isFinite(item.cost) && item.cost > 0)
+      .sort((a, b) => a.age - b.age);
+  }
+
+  // 큰 지출 입력 검사. expense: { name, age, cost }, finance: 나이 범위를 정하는 재정 정보
+  // bigExpenses: 이미 추가한 큰 지출 목록 (개수 확인용. 고치는 중인 항목은 빼고 넘긴다)
+  // 반환: { ok: true/false, errors: { count, name, age, cost 중 해당 칸: '오류 문구' } }
+  function validateBigExpense(expense, finance, bigExpenses) {
+    const errors = {};
+    const limits = FireData.bigExpenseLimits;
+    const empty = (value) => value === null || value === undefined || value === '';
+    if ((bigExpenses || []).length >= limits.maxCount) {
+      errors.count = '큰 지출은 ' + limits.maxCount + '개까지입니다. 안 쓰는 항목을 먼저 삭제해 주십시오.';
+    }
+    const name = String(expense.name || '').trim();
+    if (!name) errors.name = '지출 이름을 입력해 주십시오.';
+    else if (name.length > limits.nameMaxLength) errors.name = '지출 이름은 ' + limits.nameMaxLength + '자까지입니다.';
+
+    const range = bigExpenseAgeRange(finance);
+    const age = toNumber(expense.age);
+    if (empty(expense.age)) errors.age = '지출 나이를 입력해 주십시오.';
+    else if (!Number.isFinite(age)) errors.age = '지출 나이는 숫자로 입력해 주십시오.';
+    else if (!Number.isInteger(age)) errors.age = '지출 나이는 1세 단위(정수)로 입력해 주십시오.';
+    else if (age < range.min || age > range.max) errors.age = '지출 나이는 ' + range.min + '~' + range.max + '세 사이로 입력해 주십시오.';
+
+    const cost = toNumber(expense.cost);
+    if (empty(expense.cost)) errors.cost = '금액을 입력해 주십시오.';
+    else if (!Number.isFinite(cost)) errors.cost = '금액은 숫자로 입력해 주십시오.';
+    else if (cost < limits.cost.min || cost > limits.cost.max) {
+      errors.cost = '금액은 ' + formatMoney(limits.cost.min) + '~' + formatMoney(limits.cost.max) + ' 사이로 입력해 주십시오.';
+    }
+    return { ok: Object.keys(errors).length === 0, errors };
+  }
+
   /*
    * 은퇴 자산 시뮬레이션 (월 단위 반복).
    * 매달: 자산 × (1 + 월 실질 수익률) + (은퇴 전: 월 저축액 / 은퇴 후: − 월평균 생활비) + (연금 나이부터: 국민연금)
-   * plan: FireStore.getDraft()로 받은 계획 객체 (budget, finance 포함)
+   * 큰 지출: 정한 나이가 되는 해 첫 달에 한 번에 뺀다. 자산보다 크면 그 나이를 자산이 바닥난 나이로 본다.
+   * plan: FireStore.getDraft()로 받은 계획 객체 (budget, finance, bigExpenses 포함. bigExpenses가 없으면 큰 지출 없음)
    * 반환:
    *   ok              입력이 올바르면 true. false면 errors에 이유가 있음
    *   monthlyCost     월평균 생활비 (만원)
@@ -162,6 +220,10 @@ window.FireCalc = (function () {
    *   yearly          [{ age, assets, phase: 'saving' | 'retired' }] 나이별 자산 (차트·표용)
    *   pensionMonthly  계산에 쓴 국민연금 월 수령액 (만원, 입력 안 했으면 0)
    *   pensionStartAge 계산에 쓴 국민연금 시작 나이
+   *   bigExpenses     계산에 넣은 큰 지출 [{ id, name, age, cost }] (나이 순서)
+   *   bigExpenseTotal 계산에 넣은 큰 지출 합계 (만원)
+   *   shortfall       큰 지출 때문에 처음 자산이 바닥났으면 { age, name, cost, assets, lacking }, 아니면 null
+   *                   (assets: 그때 있던 자산, lacking: 모자란 금액)
    *   assumptions     결과 화면에 보여줄 계산 가정 문장들
    */
   function simulate(plan) {
@@ -177,10 +239,12 @@ window.FireCalc = (function () {
     const monthlyRate = Math.pow(1 + Number(f.returnRate) / 100, 1 / 12) - 1;
     const pension = Number(f.pensionMonthly) || 0;
     const pensionStart = pensionStartOf(f);
+    const expenses = bigExpensesIn(plan);
 
     let assets = Number(f.assets);
     let assetsAtRetire = null;
     let depletedAge = null;
+    let shortfall = null;
     const yearly = [];
     const totalMonths = (endAge - age) * 12;
 
@@ -188,6 +252,21 @@ window.FireCalc = (function () {
       const currentAge = age + Math.floor(month / 12);
       const retired = currentAge >= retireAge;
       if (month % 12 === 0) {
+        // 큰 지출: 그 나이가 되는 해 첫 달에 한 번에 뺀다. 나이별 자산 기록은 뺀 뒤 금액이다.
+        const due = expenses.filter((item) => item.age === currentAge);
+        if (due.length > 0) {
+          const cost = sumCost(due);
+          if (assets < cost) {
+            if (depletedAge === null) {
+              depletedAge = currentAge;
+              shortfall = { age: currentAge, name: due.map((item) => item.name).join('·'), cost,
+                assets: Math.round(assets), lacking: Math.round(cost - assets) };
+            }
+            assets = 0;
+          } else {
+            assets -= cost;
+          }
+        }
         yearly.push({ age: currentAge, assets: Math.round(assets), phase: retired ? 'retired' : 'saving' });
         if (currentAge === retireAge) assetsAtRetire = Math.round(assets);
       }
@@ -211,7 +290,10 @@ window.FireCalc = (function () {
       yearly,
       pensionMonthly: pension,
       pensionStartAge: pensionStart,
-      assumptions: assumptionsFor(f)
+      bigExpenses: expenses,
+      bigExpenseTotal: sumCost(expenses),
+      shortfall,
+      assumptions: assumptionsFor(f, expenses)
     };
   }
 
@@ -374,6 +456,8 @@ window.FireCalc = (function () {
     budgetFromActivities,
     validateCustomActivity,
     validateFinance,
+    bigExpenseAgeRange,
+    validateBigExpense,
     simulate,
     findEarliestRetireAge,
     findRequiredSaving,

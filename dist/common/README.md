@@ -77,6 +77,11 @@ FireData.salaryRules  // 세전 연봉 → 세후 월 소득 계산 기준 (2026
 FireData.budgetLimits.essential  // 월 기본 생활비 슬라이더 범위 { min: 50, max: 400, step: 10 } (홈·결과 화면과 같음)
 FireData.customActivityLimits  // 직접 추가하는 활동의 입력 범위
 // { nameMaxLength: 20, maxCount: 10, cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } } }
+FireData.bigExpensePresets  // 결과 보기 '큰 지출'의 예시 항목 (금액은 예시, 만원)
+// [{ id: 'wedding', name: '결혼', icon: '💍', cost: 3000, afterYears: 3 }, 자동차 3,000만(5년 뒤), 내 집 마련 2억(10년 뒤)]
+// afterYears: 현재 나이에서 몇 년 뒤를 처음 나이로 둘지. 내 집 마련은 대출을 뺀 자기 돈만 넣는다
+FireData.bigExpenseLimits   // 큰 지출 입력 범위 { nameMaxLength: 20, maxCount: 10, cost: { min: 1, max: 100000 } }
+// 나이 범위는 현재 나이 ~ 계획 종료 나이 − 1세 (FireCalc.bigExpenseAgeRange)
 ```
 
 ## 4. FireStore — 페이지 사이 데이터 전달
@@ -94,14 +99,17 @@ FireData.customActivityLimits  // 직접 추가하는 활동의 입력 범위
   ],
   budget: { essential: 160, hobby: 20, travel: 240 },
   finance: { age: 30, assets: 3000, monthlySaving: 100, retireAge: 55, endAge: 90,
-             returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 }
+             returnRate: 2, pensionMonthly: 80, pensionStartAge: 65 },
+  bigExpenses: [                               // 큰 지출 (그 나이에 한 번 빼는 돈, 만원). 기본값 [], 결과 보기에서 씀
+    { id: 'expense-…', name: '결혼', icon: '💍', age: 33, cost: 3000 }
+  ]
 }
 ```
 
 | 함수 | 하는 일 |
 |---|---|
 | `FireStore.getDraft()` | 작성 중인 계획 가져오기 (없으면 기본값) |
-| `FireStore.updateDraft(바꿀부분)` | 일부만 바꿔 저장. `budget`·`finance`는 넘긴 칸만 바뀜 |
+| `FireStore.updateDraft(바꿀부분)` | 일부만 바꿔 저장. `budget`·`finance`는 넘긴 칸만 바뀜. `activities`·`customActivities`·`bigExpenses`는 넘긴 목록으로 바뀜 |
 | `FireStore.resetDraft()` | 작성 중인 계획 초기화 |
 | `FireStore.savePlan(이름)` | 작성 중인 계획을 이름 붙여 저장 → 저장된 계획 반환 (`id`, `name`, `savedAt` 추가) |
 | `FireStore.listPlans()` | 저장한 계획 목록 (배열) |
@@ -125,6 +133,8 @@ FireStore.updateDraft({ finance: { age: 30 } });           // 나이만 바뀜, 
 | `FireCalc.budgetFromActivities(ids, essential, customActivities)` | 고른 활동으로 만든 budget `{ essential, hobby, travel }`. 월 비용은 hobby, 1년 비용은 travel에 더함 |
 | `FireCalc.validateCustomActivity(활동, customActivities)` | `{ ok, errors }` 직접 추가 입력 검사. 활동 `{ name, costType, cost }`, errors 칸: `count`·`name`·`costType`·`cost` |
 | `FireCalc.validateFinance(finance)` | `{ ok, errors }` 입력 검사. errors 예: `{ age: '현재 나이(만 나이)를 입력해 주십시오.' }` |
+| `FireCalc.bigExpenseAgeRange(finance)` | 큰 지출 나이로 쓸 수 있는 범위 `{ min: 현재 나이, max: 계획 종료 나이 − 1 }` |
+| `FireCalc.validateBigExpense(지출, finance, bigExpenses)` | `{ ok, errors }` 큰 지출 입력 검사. 지출 `{ name, age, cost }`, errors 칸: `count`·`name`·`age`·`cost`. 고치는 중인 항목은 `bigExpenses`에서 빼고 넘김 |
 | `FireCalc.simulate(plan)` | 은퇴 시뮬레이션 결과 (아래) |
 | `FireCalc.findEarliestRetireAge(plan)` | 가장 빠른 은퇴 가능 나이, 없으면 `null` ('계산 범위 내 미충족') |
 | `FireCalc.findRequiredSaving(plan)` | 희망 은퇴 나이에 은퇴해도 계획 종료 나이까지 유지되는 최소 월 저축액(만원, 1만 원 단위). 월 저축 입력 최댓값(1억 원)으로도 안 되면 `null` |
@@ -153,7 +163,10 @@ const result = FireCalc.simulate(FireStore.getDraft());
 //   yearly: [{ age: 30, assets: 5000, phase: 'saving' }, …],  // 나이별 자산 (phase: 'saving' 저축기 / 'retired' 은퇴 후)
 //   pensionMonthly: 0,         // 계산에 쓴 국민연금 월 수령액 (입력 안 했으면 0)
 //   pensionStartAge: 65,       // 계산에 쓴 국민연금 시작 나이
-//   assumptions: ['모든 금액은 지금 돈의 가치 기준…', …]      // 결과 화면에 보여줄 계산 가정 6개
+//   bigExpenses: [],           // 계산에 넣은 큰 지출 [{ id, name, age, cost }] (나이 순서, 범위 밖 나이는 빠짐)
+//   bigExpenseTotal: 0,        // 계산에 넣은 큰 지출 합계
+//   shortfall: null,           // 큰 지출 때문에 처음 바닥났으면 { age, name, cost, assets: 그때 자산, lacking: 모자란 금액 }
+//   assumptions: ['모든 금액은 지금 돈의 가치 기준…', …]      // 결과 화면에 보여줄 계산 가정 7개
 // }
 ```
 
@@ -163,15 +176,17 @@ const result = FireCalc.simulate(FireStore.getDraft());
 자산 = 자산 × (1 + 월 실질 수익률)
      + (은퇴 전이면 월 저축액, 은퇴 후면 − 월평균 생활비)
      + (국민연금 시작 나이부터 국민연금 월 수령액)
+큰 지출: 정한 나이가 되는 해 첫 달에 − 큰 지출 금액 (같은 나이 여러 건은 합계)
 ```
 
 - 금액은 모두 지금 돈 가치 기준이라 물가 상승을 따로 계산하지 않고, 대신 수익률을 실질 수익률(물가를 뺀 값)로 받습니다.
 - 자산이 0 아래로 내려가면 0으로 두고 그때 나이를 `depletedAge`로 기록합니다. 나중에 연금으로 다시 늘어나도 '중간에 바닥남'으로 봅니다.
-- 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 집 구입 같은 큰 지출, 해마다 달라지는 수익률. 결과 화면의 '계산 방법과 가정'에 그대로 안내합니다.
-- 계산 가정 문장은 `FireCalc.ASSUMPTIONS`(공통 5개) + 국민연금 입력 여부에 따른 1개입니다.
+- 큰 지출이 그때 자산보다 크면 자산을 0으로 두고 그 나이를 `depletedAge`로 기록합니다(은퇴 전이어도 같음). 이때 `shortfall`에 무엇이 얼마나 모자랐는지 담깁니다. 나이별 자산(`yearly`)은 그 나이의 큰 지출을 뺀 뒤 금액입니다.
+- 반영하지 않은 것: 세금, 건강보험료, 나이에 따라 늘어나는 의료비, 해마다 달라지는 수익률. 결과 화면의 '계산 방법과 가정'에 그대로 안내합니다.
+- 계산 가정 문장은 `FireCalc.ASSUMPTIONS`(공통 5개) + 국민연금 입력 여부에 따른 1개 + 큰 지출 입력 여부에 따른 1개입니다.
 - 검증 (설치할 것 없음, Node.js만 있으면 됨):
   - `node tests/calc.test.js` — 손계산·복리 공식과 대표 예시 비교, 입력 검사
-  - `node tests/calc-cases.test.js` — 약 8만 건: 따로 작성한 기준 계산과 무작위 계획 3,000개 비교, 논리 규칙(저축↑·수익률↑·연금↑이면 나빠지지 않음 등), 활동 조합 32,768개 전부, 입력 경계값 조합 8,748개, 잘못된 입력 차단, 저장 반복
+  - `node tests/calc-cases.test.js` — 약 9만 건: 따로 작성한 기준 계산과 무작위 계획 3,000개 비교, 논리 규칙(저축↑·수익률↑·연금↑이면 나빠지지 않음, 큰 지출을 더하면 좋아지지 않음 등), 활동 조합 32,768개 전부, 입력 경계값 조합 8,748개, 잘못된 입력 차단, 저장 반복, 큰 지출이 있는 계획 비교
   - 계산을 고친 뒤에는 두 파일 모두 "통과"가 나와야 합니다.
 
 ## 6. 공통 CSS 클래스 (base.css)
