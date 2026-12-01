@@ -170,15 +170,15 @@ const COMPARE_ROWS = [
     badge: '더 많이 모음'
   },
   {
-    // 큰 지출(결혼·자동차·내 집 마련 등, 결과 보기에서 입력). 두 계획 모두 없으면 줄을 숨긴다. (11/30 추가)
-    // 첫 줄은 합계, 둘째 줄은 무엇을 몇 세에 쓰는지.
+    // 큰 지출(결혼·자동차·내 집 마련 등, 내 정보 입력에서 입력). 두 계획 모두 없으면 줄을 숨긴다. (11/30 추가)
+    // 첫 줄은 금액 합계(대출 포함), 둘째 줄은 무엇을 몇 세에 쓰는지. 대출이 있는 항목은 (대출)을 붙인다.
     label: '큰 지출',
     show: function (results) {
       return results.some(function (result) { return result.ok && result.bigExpenses.length > 0; });
     },
     value: function (plan, result) {
       if (result.bigExpenses.length === 0) return '없음';
-      const names = result.bigExpenses.map(function (item) { return item.name + ' ' + item.age + '세'; });
+      const names = result.bigExpenses.map(function (item) { return item.name + ' ' + item.age + '세' + (item.loan ? '(대출)' : ''); });
       return ['총 ' + FireCalc.formatMoney(result.bigExpenseTotal) + ' (' + result.bigExpenses.length + '건)', names.join(' · ')];
     },
     score: function (plan, result) { return result.bigExpenseTotal; },

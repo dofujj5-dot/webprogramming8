@@ -97,18 +97,21 @@ window.FireData = Object.freeze({
     cost: { monthly: { min: 0, max: 300 }, yearly: { min: 0, max: 3000 } }
   },
 
-  // 결과 보기의 '큰 지출'에서 한 번에 추가하는 예시 항목. cost는 만원(지금 돈 가치)이며 체험용 예시 금액입니다.
-  // afterYears: 현재 나이에서 몇 년 뒤를 처음 나이로 둘지. 내 집 마련은 대출을 뺀 자기 돈만 넣습니다.
+  // 내 정보 입력의 '큰 지출'에서 한 번에 추가하는 예시 항목. cost는 만원(지금 돈 가치, 집값·차값 전체)이며 체험용 예시 금액입니다.
+  // afterYears: 현재 나이에서 몇 년 뒤를 처음 나이로 둘지. loan: 대출 { amount: 대출 금액(만원), rate: 연 금리(%), years: 상환 기간(년) }
   bigExpensePresets: [
     { id: 'wedding', name: '결혼', icon: '💍', cost: 3000, afterYears: 3 },
     { id: 'car', name: '자동차', icon: '🚙', cost: 3000, afterYears: 5 },
-    { id: 'home', name: '내 집 마련', icon: '🏠', cost: 20000, afterYears: 10 }
+    { id: 'home', name: '내 집 마련', icon: '🏠', cost: 50000, afterYears: 10, loan: { amount: 30000, rate: 4, years: 30 } }
   ],
 
   // 큰 지출 입력 허용 범위. 나이는 현재 나이 ~ 계획 종료 나이 − 1세 (계산 중에 정함). 금액은 만원.
+  // 대출 금액은 1만 원 ~ 그 지출의 금액, 금리는 연 %, 상환 기간은 년.
   bigExpenseLimits: {
     nameMaxLength: 20,
     maxCount: 10,
-    cost: { min: 1, max: 100000 }
+    cost: { min: 1, max: 1000000 },
+    loanRate: { min: 0, max: 20 },
+    loanYears: { min: 1, max: 50 }
   }
 });

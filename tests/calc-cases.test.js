@@ -328,9 +328,17 @@ function referenceWithExpenses(plan) {
   const growth = Math.pow(1 + n(f.returnRate) / 100, 1 / 12) - 1;
   const pension = n(f.pensionMonthly) || 0;
   const pensionStart = n(f.pensionStartAge) === null ? 65 : n(f.pensionStartAge);
-  const costAt = (year) => plan.bigExpenses
-    .filter((e) => Number.isInteger(Number(e.age)) && Number(e.age) === year && year >= n(f.age) && year < n(f.endAge) && Number(e.cost) > 0)
-    .reduce((s, e) => s + Number(e.cost), 0);
+  // 계산에 넣는 지출: 나이가 정수이고 범위 안, 금액 > 0. 대출은 0 < 대출 ≤ 금액, 금리 ≥ 0, 기간은 1년 이상 정수일 때만.
+  const valid = plan.bigExpenses.filter((e) => Number.isInteger(Number(e.age)) && Number(e.age) >= n(f.age) && Number(e.age) < n(f.endAge) && Number(e.cost) > 0);
+  const loanOf = (e) => (e.loan && Number(e.loan.amount) > 0 && Number(e.loan.amount) <= Number(e.cost) && Number(e.loan.rate) >= 0 &&
+    Number.isInteger(Number(e.loan.years)) && Number(e.loan.years) >= 1 ? e.loan : null);
+  const payment = (l) => { const k = l.rate / 1200, m = l.years * 12; return k === 0 ? l.amount / m : l.amount * k / (1 - Math.pow(1 + k, -m)); };
+  const costAt = (year) => valid.filter((e) => Number(e.age) === year)
+    .reduce((s, e) => s + Number(e.cost) - (loanOf(e) ? Number(e.loan.amount) : 0), 0);
+  const loanAt = (year, month) => valid.reduce((s, e) => {
+    const l = loanOf(e), k = (year - Number(e.age)) * 12 + month;
+    return l && k >= 0 && k < l.years * 12 ? s + payment({ amount: Number(l.amount), rate: Number(l.rate), years: Number(l.years) }) : s;
+  }, 0);
   let balance = n(f.assets);
   let depletedAge = null, assetsAtRetire = null;
   const yearly = [];
@@ -347,6 +355,7 @@ function referenceWithExpenses(plan) {
       balance = balance * (1 + growth);
       balance = year < n(f.retireAge) ? balance + n(f.monthlySaving) : balance - monthlySpend;
       if (year >= pensionStart) balance = balance + pension;
+      balance = balance - loanAt(year, month);
       if (balance < 0) { balance = 0; if (depletedAge === null) depletedAge = year; }
     }
   }
@@ -357,11 +366,12 @@ function randomExpenses(f) {
   return Array.from({ length: int(0, 4) }, (_, k) => ({
     id: 'e' + k, name: pick(['결혼', '자동차', '내 집 마련', '자녀 교육']),
     age: rand() < 0.9 ? int(f.age, f.endAge - 1) : pick([f.age - 1, f.endAge, f.age + 0.5]), // 가끔 범위 밖·소수 나이
-    cost: rand() < 0.95 ? money(D.bigExpenseLimits.cost.max) : pick([0, -100, ''])
+    cost: rand() < 0.95 ? money(D.bigExpenseLimits.cost.max) : pick([0, -100, '']),
+    loan: rand() < 0.4 ? { amount: int(0, 120000), rate: int(0, 200) / 10, years: rand() < 0.9 ? int(1, 50) : 2.5 } : null // 가끔 금액보다 큰 대출·소수 기간
   }));
 }
 
-group('큰 지출: 기준 계산과 결과 일치 (무작위 계획 + 큰 지출 0~4건)', N, (fail) => {
+group('큰 지출: 기준 계산과 결과 일치 (무작위 계획 + 큰 지출 0~4건, 대출 포함)', N, (fail) => {
   for (let i = 0; i < N; i++) {
     const p = randomPlan();
     p.bigExpenses = randomExpenses(p.finance);

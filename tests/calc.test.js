@@ -231,7 +231,7 @@ test('큰 지출 입력 검사', () => {
   const ok = (e, list = []) => C.validateBigExpense(e, f, list);
   assert.equal(ok({ name: '결혼', age: 33, cost: 3000 }).ok, true);
   assert.equal(ok({ name: '지금', age: 30, cost: 1 }).ok, true, '현재 나이·최소 금액');
-  assert.equal(ok({ name: '끝', age: 89, cost: 100000 }).ok, true, '종료 나이 − 1·최대 금액');
+  assert.equal(ok({ name: '끝', age: 89, cost: 1000000 }).ok, true, '종료 나이 − 1·최대 금액(100억)');
   assert.equal(ok({ name: ' ', age: 33, cost: 3000 }).errors.name, '지출 이름을 입력해 주십시오.');
   assert.equal(ok({ name: '가'.repeat(21), age: 33, cost: 3000 }).errors.name, '지출 이름은 20자까지입니다.');
   assert.equal(ok({ name: '결혼', age: '', cost: 3000 }).errors.age, '지출 나이를 입력해 주십시오.');
@@ -240,17 +240,79 @@ test('큰 지출 입력 검사', () => {
   assert.equal(ok({ name: '결혼', age: 33.5, cost: 3000 }).errors.age, '지출 나이는 1세 단위(정수)로 입력해 주십시오.');
   assert.equal(ok({ name: '결혼', age: 'abc', cost: 3000 }).errors.age, '지출 나이는 숫자로 입력해 주십시오.');
   assert.equal(ok({ name: '결혼', age: 33, cost: '' }).errors.cost, '금액을 입력해 주십시오.');
-  assert.equal(ok({ name: '결혼', age: 33, cost: 0 }).errors.cost, '금액은 1만 원~10억 원 사이로 입력해 주십시오.');
-  assert.equal(ok({ name: '결혼', age: 33, cost: 100001 }).errors.cost, '금액은 1만 원~10억 원 사이로 입력해 주십시오.');
+  assert.equal(ok({ name: '결혼', age: 33, cost: 0 }).errors.cost, '금액은 1만 원~100억 원 사이로 입력해 주십시오.');
+  assert.equal(ok({ name: '결혼', age: 33, cost: 1000001 }).errors.cost, '금액은 1만 원~100억 원 사이로 입력해 주십시오.');
+  // 대출 칸
+  const home = (loan) => ok({ name: '내 집 마련', age: 40, cost: 50000, loan });
+  assert.equal(home({ amount: 30000, rate: 4, years: 30 }).ok, true);
+  assert.equal(home({ amount: 50000, rate: 0, years: 1 }).ok, true, '금액 전부 대출·금리 0%·1년');
+  assert.equal(home({ amount: '', rate: 4, years: 30 }).errors.loanAmount, '대출 금액을 입력해 주십시오.');
+  assert.equal(home({ amount: 50001, rate: 4, years: 30 }).errors.loanAmount, '대출 금액은 1만 원~5억 원 사이로 입력해 주십시오.', '금액보다 큰 대출');
+  assert.equal(home({ amount: 30000, rate: '', years: 30 }).errors.loanRate, '대출 금리를 입력해 주십시오.');
+  assert.equal(home({ amount: 30000, rate: 21, years: 30 }).errors.loanRate, '대출 금리는 0~20% 사이로 입력해 주십시오.');
+  assert.equal(home({ amount: 30000, rate: 4, years: 51 }).errors.loanYears, '상환 기간은 1~50년 사이로 입력해 주십시오.');
+  assert.equal(home({ amount: 30000, rate: 4, years: 2.5 }).errors.loanYears, '상환 기간은 1년 단위(정수)로 입력해 주십시오.');
+  assert.equal(home(null).ok, true, '대출 없음');
   const ten = Array.from({ length: 10 }, (_, i) => ({ id: 'e' + i, name: '지출' + i, age: 40, cost: 1 }));
   assert.match(ok({ name: '결혼', age: 33, cost: 1 }, ten).errors.count, /10개까지/);
-  assert.equal(D.bigExpensePresets.every((p) => ok({ name: p.name, age: 30 + p.afterYears, cost: p.cost }).ok), true, '예시 항목은 그대로 통과');
+  assert.equal(D.bigExpensePresets.every((p) => ok({ name: p.name, age: 30 + p.afterYears, cost: p.cost, loan: p.loan || null }).ok), true, '예시 항목은 그대로 통과');
+});
+
+test('대출: 월 상환액(원리금균등)을 상환 기간 동안 매달 뺌 (수익률 0% 손계산)', () => {
+  // 3억, 연 4%, 30년 → 공식: P × i ÷ (1 − (1 + i)^−n), i = 0.04 / 12, n = 360
+  const i = 0.04 / 12;
+  assert.ok(Math.abs(C.loanMonthly(30000, 4, 30) - 30000 * i / (1 - Math.pow(1 + i, -360))) < 1e-9);
+  assert.equal(Math.round(C.loanMonthly(30000, 4, 30)), 143, '월 약 143만 원');
+  assert.equal(C.loanMonthly(6000, 0, 5), 100, '금리 0%면 원금 ÷ 개월 수');
+
+  const withExpenses = (list, finance = {}) => Object.assign(plan(finance), { bigExpenses: list });
+  // 32세: 8,600만 − 자기 돈 4,000만 = 4,600만. 5년(60개월) 동안 매달 +150 − 100 = +50 → 37세 7,600만
+  const r = C.simulate(withExpenses([{ name: '자동차', age: 32, cost: 10000, loan: { amount: 6000, rate: 0, years: 5 } }]));
+  assert.equal(r.yearly[2].assets, 4600);
+  assert.equal(r.yearly[3].assets, 5200);
+  assert.equal(r.yearly[7].assets, 7600);
+  assert.equal(r.yearly[8].assets, 7600 + 150 * 12, '상환이 끝나면 저축만');
+  assert.equal(r.bigExpenses[0].own, 4000);
+  assert.equal(r.bigExpenses[0].loan.monthly, 100);
+  assert.equal(r.bigExpenseTotal, 10000, '합계는 대출 포함 금액');
+  assert.ok(r.assumptions.some((t) => t.includes('대출은 원리금균등 방식으로')), '계산 가정에 대출 문장');
+
+  // 상환액이 저축보다 크면 은퇴 전에도 바닥남 (일시금 부족이 아니므로 shortfall은 없음)
+  const heavy = C.simulate(withExpenses([{ name: '내 집 마련', age: 32, cost: 20000, loan: { amount: 20000, rate: 0, years: 1 } }]));
+  assert.equal(heavy.depletedAge, 32);
+  assert.equal(heavy.shortfall, null);
+  // 자기 돈이 모자라면 shortfall의 cost는 자기 돈
+  const short = C.simulate(withExpenses([{ name: '내 집 마련', age: 31, cost: 50000, loan: { amount: 40000, rate: 4, years: 30 } }]));
+  assert.deepEqual({ ...short.shortfall }, { age: 31, name: '내 집 마련', cost: 10000, assets: 6800, lacking: 3200 });
+  // 잘못된 대출(금액보다 큼)은 대출 없이 계산
+  assert.equal(C.simulate(withExpenses([{ name: 'x', age: 32, cost: 1000, loan: { amount: 2000, rate: 4, years: 10 } }])).bigExpenses[0].loan, null);
+});
+
+test('필요한 소득: 세후 월 소득 → 세전 연봉 역산, 지금 지출 + 저축', () => {
+  const s = C.salaryForNetIncome(300);
+  assert.ok(C.estimateNetMonthlyIncome(s).net >= 300, '찾은 연봉의 실수령액은 목표 이상');
+  assert.ok(C.estimateNetMonthlyIncome(s - 10).net < 300, '10만 원 적으면 목표 미만');
+  assert.equal(s % 10, 0, '10만 원 단위');
+  assert.equal(C.salaryForNetIncome(0), 0);
+  assert.equal(C.salaryForNetIncome(100000), null, '연봉 10억 원으로도 안 되는 실수령액');
+  // 세후 월 소득을 넣었으면: 지금 지출 = 소득 − 저축 (300 − 100 = 200) + 필요한 저축
+  const withIncome = C.neededIncome(plan({ monthlyIncome: 300, monthlySaving: 100 }), 150);
+  assert.equal(withIncome.basis, 'income');
+  assert.equal(withIncome.spending, 200);
+  assert.equal(withIncome.income, 350);
+  assert.equal(withIncome.salary, C.salaryForNetIncome(350));
+  // 안 넣었으면: 지금도 이 계획의 월평균 생활비(200)만큼 쓴다고 봄
+  const noIncome = C.neededIncome(plan({}), 150);
+  assert.equal(noIncome.basis, 'budget');
+  assert.equal(noIncome.spending, 200);
+  assert.equal(noIncome.income, 350);
 });
 
 test('큰 지출 저장·불러오기 (예전에 저장한 계획은 큰 지출 없음)', () => {
   S.resetDraft();
   assert.deepEqual([...S.getDraft().bigExpenses], []);
-  const list = [{ id: 'expense-a', name: '결혼', icon: '💍', age: 33, cost: 3000 }];
+  const list = [{ id: 'expense-a', name: '결혼', icon: '💍', age: 33, cost: 3000, loan: null },
+    { id: 'expense-b', name: '내 집 마련', icon: '🏠', age: 40, cost: 50000, loan: { amount: 30000, rate: 4, years: 30 } }];
   S.updateDraft({ bigExpenses: list });
   S.updateDraft({ finance: { age: 30 } }); // 다른 칸을 바꿔도 큰 지출은 그대로
   assert.equal(S.getDraft().bigExpenses[0].name, '결혼');
@@ -258,6 +320,7 @@ test('큰 지출 저장·불러오기 (예전에 저장한 계획은 큰 지출 
   assert.equal(saved.bigExpenses[0].cost, 3000);
   S.resetDraft();
   assert.equal(S.loadPlanToDraft(saved.id).bigExpenses[0].age, 33);
+  assert.equal(S.getDraft().bigExpenses[1].loan.years, 30, '대출 정보도 저장');
   // 11/30 이전 형식: bigExpenses 칸이 없는 저장 계획
   const plans = S.listPlans();
   const old = { ...plans.at(-1), id: 'plan-old' };

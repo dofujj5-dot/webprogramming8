@@ -36,7 +36,7 @@
         </aside>
 
         <form id="finance-form" class="card" novalidate>
-          <p class="hint form-note">소득과 국민연금을 제외한 모든 항목은 필수입니다.</p>
+          <p class="hint form-note">소득·국민연금·큰 지출을 제외한 모든 항목은 필수입니다.</p>
           <div class="field">
             <label for="age">현재 나이(만 나이)</label>
             <div class="input-with-unit">
@@ -256,6 +256,18 @@
               </p>
               <p class="error-text" id="pensionStartAge-error" hidden></p>
             </div>
+          </fieldset>
+
+          <!-- 큰 지출 (선택, 11/30 이도훈): 결혼·자동차·내 집 마련처럼 한 번에 나가는 돈. 대출을 넣으면 월 상환액도 계산 -->
+          <fieldset class="expense-fields" id="big-expenses">
+            <legend>큰 지출 (선택)</legend>
+            <p class="hint" id="expense-hint">
+              결혼·자동차·내 집 마련처럼 한 번에 나가는 돈. 정한 나이에 자기 돈(금액 − 대출)을 빼고, 대출은 매달 상환액을 계산해 뺌. 지금 갚고 있는 대출은 위 월 저축액에 이미 반영.
+            </p>
+            <div class="expense-presets" id="expense-presets" role="group" aria-label="예시 항목 추가"></div>
+            <div class="expense-list" id="expense-list"></div>
+            <button type="button" class="button button-small button-outline expense-add" id="expense-add">+ 목록에 없는 지출 직접 추가</button>
+            <p class="expense-status" id="expense-status" aria-live="polite"></p>
           </fieldset>
 
           <div class="page-actions">

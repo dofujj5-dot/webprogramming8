@@ -7,6 +7,16 @@
 .verdict h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-1px;line-height:1.45;margin:0 0 12px;color:#fff}
 .verdict-detail{margin:0;color:#c1d0c5;font-size:15px;line-height:1.8}
 
+/* 이 생활을 하려면: 필요한 저축·소득·연봉 (12/1) */
+.need-card{margin-bottom:20px}
+.need-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.need-tile{background:var(--selected);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.need-label{font-size:13px;color:var(--muted)}
+.need-value{font-size:24px;font-weight:750;letter-spacing:-.6px;line-height:1.35;font-variant-numeric:tabular-nums}
+.need-tile.is-warn .need-value{color:var(--danger)}
+.need-sub{font-size:13px;color:#4d6b34;font-weight:600} /* 연한 칸 배경에서도 글자 대비 4.5:1 이상 */
+.need-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+
 /* 이렇게 바꾸면 돼요 / 여유가 이만큼 있어요 */
 .options-card{margin-bottom:20px}
 .option-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -100,23 +110,16 @@
 .summary-links{display:flex;flex-wrap:wrap;gap:16px;margin:0;font-size:13px}
 .summary-links a{color:var(--accent);border-bottom:1px solid #c9d6bf}
 
-/* 큰 지출 */
+/* 큰 지출 (입력은 내 정보 입력, 여기서는 목록과 효과) */
 .expense-card{margin-bottom:20px}
-.expense-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.expense-preset{gap:8px}
-.expense-preset-cost{font-size:12px;font-weight:500;color:var(--muted)}
-.expense-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.expense-item{display:grid;grid-template-columns:minmax(120px,1fr) 150px 210px minmax(110px,auto) auto;
-  grid-template-areas:"name age cost money remove" "error error error error error";align-items:end;gap:4px 14px;background:var(--soft);border-radius:12px;padding:12px 16px}
-.expense-name{grid-area:name;margin:0;padding-bottom:9px;font-weight:700}
-.expense-field:nth-of-type(1){grid-area:age}
-.expense-field:nth-of-type(2){grid-area:cost}
-.expense-field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-.expense-field .input{min-height:42px;padding:8px 12px}
-.expense-money{grid-area:money;margin:0;padding-bottom:9px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
-.expense-remove{grid-area:remove}
-.expense-item .error-text{grid-area:error}
-.expense-item.is-out .expense-name,.expense-item.is-out .expense-money{color:var(--muted)}
+.expense-summary{list-style:none;margin:0 0 4px;padding:0}
+.expense-line{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.expense-line:first-child{border-top:1px solid var(--line)}
+.expense-line-name{font-weight:700}
+.expense-line-age{color:var(--muted);font-variant-numeric:tabular-nums}
+.expense-line-cost{text-align:right;font-variant-numeric:tabular-nums}
+.expense-line-detail{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.expense-line.is-out .expense-line-name,.expense-line.is-out .expense-line-cost{color:var(--muted)}
 .expense-empty{margin:0;font-size:14px;color:var(--muted)}
 .expense-effect{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
 .expense-effect-title{margin:0 0 8px;font-size:14px;font-weight:700}
@@ -124,13 +127,7 @@
 .expense-effect-list dt{color:var(--muted)}
 .expense-effect-list dd{margin:0;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .expense-effect-list strong{color:var(--ink)}
-.expense-custom{margin-top:16px;font-size:14px}
-.expense-custom summary{cursor:pointer;color:var(--accent);font-weight:650}
-.expense-form{display:grid;grid-template-columns:2fr 1fr 1.4fr auto;gap:0 12px;align-items:start;margin-top:14px}
-.expense-form .field{margin-bottom:10px}
-.expense-add{margin-top:30px} /* 칸 이름 높이만큼 내려 입력칸과 줄을 맞춘다 */
-.expense-status{margin:12px 0 0;font-size:14px;color:var(--accent);min-height:1.6em}
-.expense-status.is-error{color:var(--danger)}
+.expense-edit{margin-top:16px}
 
 /* 중간 점검표 */
 .checkpoint-card{margin-bottom:20px}
@@ -165,14 +162,9 @@
 #verdict-title:focus{outline:none}
 
 @media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:800px){.result-grid,.option-grid{grid-template-columns:1fr}
-.expense-item{grid-template-columns:1fr 1fr;grid-template-areas:"name name" "age cost" "money remove" "error error";gap:8px 12px}
-.expense-name,.expense-money{padding-bottom:0}
-.expense-money{text-align:left;align-self:center}
-.expense-remove{justify-self:end}
-.expense-form{grid-template-columns:1fr 1fr}
-.expense-form .field:first-child{grid-column:1/-1}
-.expense-add{grid-column:1/-1;justify-self:start;margin-top:4px}
+@media(max-width:800px){.result-grid,.option-grid,.need-grid{grid-template-columns:1fr}
+.expense-effect-list{grid-template-columns:1fr}
+.expense-effect-list dd{text-align:left;margin-bottom:6px}
 .verdict{padding:26px 22px}
 .options-changed{flex-direction:column;align-items:flex-start}
 }
@@ -191,8 +183,7 @@
 .print-only{display:none}
 @media print{@page{margin:14mm}
 body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,.option-apply,#options-reset,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends,
-.expense-presets,.expense-custom,.expense-remove,.expense-status{display:none!important}
+.skip-link,.site-header,.page-actions,.save-card,.summary-links,.chart-table summary,.chart-tooltip,.option-apply,#options-reset,.retire-card .card-desc,.retire-card input[type=range],.retire-card .range-ends,.expense-edit{display:none!important}
 .sample-notice a{border:0;font-weight:inherit}
 .table-scroll{overflow:visible} /* 스크롤 상자는 쪽을 넘어 나뉘지 않으므로 인쇄할 때는 푼다 */
 .table{font-size:13px}
@@ -207,7 +198,8 @@ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .verdict{padding:22px 24px}
 .verdict h2{font-size:22px}
 .card{padding:16px 18px}
-.option-grid{grid-template-columns:repeat(3,1fr);gap:8px} /* 종이 폭은 800px보다 좁지만 제안 세 칸은 나란히 */
+.option-grid,.need-grid{grid-template-columns:repeat(3,1fr);gap:8px} /* 종이 폭은 800px보다 좁지만 제안 세 칸은 나란히 */
+.need-value{font-size:18px}
 .option{padding:12px 14px}
 .option-value{font-size:16px}
 .option-note{margin-bottom:0}

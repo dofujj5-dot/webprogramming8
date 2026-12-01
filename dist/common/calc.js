@@ -23,9 +23,11 @@ window.FireCalc = (function () {
     const pensionLine = pension > 0
       ? '국민연금은 ' + pensionStartOf(finance) + '세부터 매달 ' + formatMoney(pension) + '을 더합니다. (지금 돈 가치 기준 예상액)'
       : '국민연금은 입력하지 않아 0원으로 계산했습니다. 실제로 받으면 결과가 더 좋아집니다.';
+    const hasLoan = expenses.some((item) => item.loan);
     const expenseLine = expenses.length
-      ? '큰 지출 ' + expenses.length + '건(총 ' + formatMoney(sumCost(expenses)) + ')은 정한 나이가 되는 해 첫 달에 자산에서 한 번에 뺍니다. ' +
-        '대출로 내는 부분은 빼고 자기 돈만 넣으며, 대출 상환액은 월 저축액에 이미 반영됐다고 봅니다.'
+      ? '큰 지출 ' + expenses.length + '건(총 ' + formatMoney(sumCost(expenses)) + ')은 정한 나이가 되는 해 첫 달에 자기 돈(금액 − 대출)을 한 번에 뺍니다.' +
+        (hasLoan ? ' 대출은 원리금균등 방식으로 계산한 월 상환액을 상환 기간 동안 매달 빼며, 물가가 올라도 같은 금액으로 계산합니다.' : '') +
+        ' 지금 갚고 있는 대출은 월 저축액에 이미 반영됐다고 봅니다.'
       : '결혼·자동차·내 집 마련 같은 큰 지출은 입력하지 않아 반영하지 않았습니다.';
     const list = ASSUMPTIONS.slice();
     list.splice(4, 0, pensionLine, expenseLine);
@@ -158,25 +160,46 @@ window.FireCalc = (function () {
     return { min: Number(finance.age), max: Number(finance.endAge) - 1 };
   }
 
+  // 금액 합계 (집값·차값 전체, 대출 포함)
   function sumCost(expenses) {
     return expenses.reduce((sum, item) => sum + item.cost, 0);
   }
 
+  // 대출 월 상환액 (원리금균등: 매달 같은 금액으로 원금과 이자를 함께 갚음). amount 만원, rate 연 %, years 년.
+  // 월 금리 = 연 금리 ÷ 12. 금리가 0이면 원금을 개월 수로 나눈 값.
+  function loanMonthly(amount, rate, years) {
+    const months = years * 12;
+    const monthlyRate = rate / 100 / 12;
+    if (monthlyRate === 0) return amount / months;
+    return amount * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+  }
+
   // 계산에 넣을 큰 지출: 나이가 범위 안이고 금액이 0보다 큰 것만, 나이 순서로.
   // (현재 나이나 계획 종료 나이를 나중에 바꿔 범위 밖이 된 항목은 계산에서 빠진다)
+  // 반환 항목: { id, name, age, cost, own: 그 나이에 내는 자기 돈, loan: null 또는 { amount, rate, years, monthly } }
   function bigExpensesIn(plan) {
     const range = bigExpenseAgeRange(plan.finance);
     const list = Array.isArray(plan.bigExpenses) ? plan.bigExpenses : [];
     return list
-      .map((item) => ({ id: item.id, name: String(item.name || '큰 지출'), age: Number(item.age), cost: Number(item.cost) }))
+      .map((item) => {
+        const cost = Number(item.cost);
+        const raw = item.loan;
+        const amount = raw ? Number(raw.amount) : NaN;
+        const rate = raw ? Number(raw.rate) : NaN;
+        const years = raw ? Number(raw.years) : NaN;
+        const loanOk = amount > 0 && amount <= cost && rate >= 0 && Number.isInteger(years) && years >= 1;
+        const loan = loanOk ? { amount, rate, years, monthly: loanMonthly(amount, rate, years) } : null;
+        return { id: item.id, name: String(item.name || '큰 지출').trim() || '큰 지출', age: Number(item.age), cost,
+          own: loan ? cost - amount : cost, loan };
+      })
       .filter((item) => Number.isInteger(item.age) && item.age >= range.min && item.age <= range.max &&
         Number.isFinite(item.cost) && item.cost > 0)
-      .sort((a, b) => a.age - b.age);
+      .sort((x, y) => x.age - y.age);
   }
 
-  // 큰 지출 입력 검사. expense: { name, age, cost }, finance: 나이 범위를 정하는 재정 정보
+  // 큰 지출 입력 검사. expense: { name, age, cost, loan: null 또는 { amount, rate, years } }, finance: 나이 범위를 정하는 재정 정보
   // bigExpenses: 이미 추가한 큰 지출 목록 (개수 확인용. 고치는 중인 항목은 빼고 넘긴다)
-  // 반환: { ok: true/false, errors: { count, name, age, cost 중 해당 칸: '오류 문구' } }
+  // 반환: { ok: true/false, errors: { count, name, age, cost, loanAmount, loanRate, loanYears 중 해당 칸: '오류 문구' } }
   function validateBigExpense(expense, finance, bigExpenses) {
     const errors = {};
     const limits = FireData.bigExpenseLimits;
@@ -201,13 +224,38 @@ window.FireCalc = (function () {
     else if (cost < limits.cost.min || cost > limits.cost.max) {
       errors.cost = '금액은 ' + formatMoney(limits.cost.min) + '~' + formatMoney(limits.cost.max) + ' 사이로 입력해 주십시오.';
     }
+
+    if (expense.loan) {
+      const loan = expense.loan;
+      const amount = toNumber(loan.amount);
+      const maxAmount = errors.cost ? limits.cost.max : cost; // 대출은 그 지출의 금액까지
+      if (empty(loan.amount)) errors.loanAmount = '대출 금액을 입력해 주십시오.';
+      else if (!Number.isFinite(amount)) errors.loanAmount = '대출 금액은 숫자로 입력해 주십시오.';
+      else if (amount < limits.cost.min || amount > maxAmount) {
+        errors.loanAmount = '대출 금액은 ' + formatMoney(limits.cost.min) + '~' + formatMoney(maxAmount) + ' 사이로 입력해 주십시오.';
+      }
+      const rate = toNumber(loan.rate);
+      if (empty(loan.rate)) errors.loanRate = '대출 금리를 입력해 주십시오.';
+      else if (!Number.isFinite(rate)) errors.loanRate = '대출 금리는 숫자로 입력해 주십시오.';
+      else if (rate < limits.loanRate.min || rate > limits.loanRate.max) {
+        errors.loanRate = '대출 금리는 ' + limits.loanRate.min + '~' + limits.loanRate.max + '% 사이로 입력해 주십시오.';
+      }
+      const years = toNumber(loan.years);
+      if (empty(loan.years)) errors.loanYears = '상환 기간을 입력해 주십시오.';
+      else if (!Number.isFinite(years)) errors.loanYears = '상환 기간은 숫자로 입력해 주십시오.';
+      else if (!Number.isInteger(years)) errors.loanYears = '상환 기간은 1년 단위(정수)로 입력해 주십시오.';
+      else if (years < limits.loanYears.min || years > limits.loanYears.max) {
+        errors.loanYears = '상환 기간은 ' + limits.loanYears.min + '~' + limits.loanYears.max + '년 사이로 입력해 주십시오.';
+      }
+    }
     return { ok: Object.keys(errors).length === 0, errors };
   }
 
   /*
    * 은퇴 자산 시뮬레이션 (월 단위 반복).
    * 매달: 자산 × (1 + 월 실질 수익률) + (은퇴 전: 월 저축액 / 은퇴 후: − 월평균 생활비) + (연금 나이부터: 국민연금)
-   * 큰 지출: 정한 나이가 되는 해 첫 달에 한 번에 뺀다. 자산보다 크면 그 나이를 자산이 바닥난 나이로 본다.
+   * 큰 지출: 정한 나이가 되는 해 첫 달에 자기 돈(금액 − 대출)을 한 번에 뺀다. 자산보다 크면 그 나이를 자산이 바닥난 나이로 본다.
+   *          대출이 있으면 그 달부터 상환 기간 동안 매달 월 상환액을 뺀다 (은퇴 전후 모두).
    * plan: FireStore.getDraft()로 받은 계획 객체 (budget, finance, bigExpenses 포함. bigExpenses가 없으면 큰 지출 없음)
    * 반환:
    *   ok              입력이 올바르면 true. false면 errors에 이유가 있음
@@ -220,9 +268,9 @@ window.FireCalc = (function () {
    *   yearly          [{ age, assets, phase: 'saving' | 'retired' }] 나이별 자산 (차트·표용)
    *   pensionMonthly  계산에 쓴 국민연금 월 수령액 (만원, 입력 안 했으면 0)
    *   pensionStartAge 계산에 쓴 국민연금 시작 나이
-   *   bigExpenses     계산에 넣은 큰 지출 [{ id, name, age, cost }] (나이 순서)
-   *   bigExpenseTotal 계산에 넣은 큰 지출 합계 (만원)
-   *   shortfall       큰 지출 때문에 처음 자산이 바닥났으면 { age, name, cost, assets, lacking }, 아니면 null
+   *   bigExpenses     계산에 넣은 큰 지출 [{ id, name, age, cost, own, loan }] (나이 순서, bigExpensesIn 참고)
+   *   bigExpenseTotal 계산에 넣은 큰 지출 금액 합계 (만원, 대출 포함)
+   *   shortfall       큰 지출의 자기 돈을 낼 자산이 모자라 처음 바닥났으면 { age, name, cost: 낼 자기 돈, assets, lacking }, 아니면 null
    *                   (assets: 그때 있던 자산, lacking: 모자란 금액)
    *   assumptions     결과 화면에 보여줄 계산 가정 문장들
    */
@@ -255,7 +303,7 @@ window.FireCalc = (function () {
         // 큰 지출: 그 나이가 되는 해 첫 달에 한 번에 뺀다. 나이별 자산 기록은 뺀 뒤 금액이다.
         const due = expenses.filter((item) => item.age === currentAge);
         if (due.length > 0) {
-          const cost = sumCost(due);
+          const cost = due.reduce((sum, item) => sum + item.own, 0); // 자기 돈만 (대출 부분은 아래에서 매달 갚음)
           if (assets < cost) {
             if (depletedAge === null) {
               depletedAge = currentAge;
@@ -272,7 +320,12 @@ window.FireCalc = (function () {
       }
       if (month === totalMonths) break;
 
-      assets = assets * (1 + monthlyRate) + (retired ? -spend : saving) + (currentAge >= pensionStart ? pension : 0);
+      // 대출 월 상환액: 지출 나이의 첫 달부터 상환 기간(개월) 동안
+      const loanPay = expenses.reduce((sum, item) => {
+        const start = (item.age - age) * 12;
+        return item.loan && month >= start && month < start + item.loan.years * 12 ? sum + item.loan.monthly : sum;
+      }, 0);
+      assets = assets * (1 + monthlyRate) + (retired ? -spend : saving) + (currentAge >= pensionStart ? pension : 0) - loanPay;
       if (assets < 0) {
         assets = 0;
         if (depletedAge === null) depletedAge = currentAge;
@@ -420,6 +473,35 @@ window.FireCalc = (function () {
     return income > 0 ? income - Number(finance.monthlySaving) + Number(monthlySaving) : null;
   }
 
+  // 세후 월 소득(만원)을 받으려면 필요한 세전 연봉 (만원, 10만 원 단위로 올림). estimateNetMonthlyIncome을 거꾸로 찾는다.
+  // 세전 연봉 입력 범위의 최댓값(10억 원)으로도 안 되면 null. 0 이하면 0.
+  function salaryForNetIncome(netMonthly) {
+    const target = Number(netMonthly);
+    if (!Number.isFinite(target)) return null;
+    if (target <= 0) return 0;
+    const max = FireData.financeLimits.annualSalary.max;
+    if (estimateNetMonthlyIncome(max).net < target) return null;
+    let low = 0;
+    let high = max;
+    while (high - low > 10) { // low로는 부족하고 high로는 충분하다
+      const middle = Math.floor((low + high) / 2);
+      if (estimateNetMonthlyIncome(middle).net >= target) high = middle;
+      else low = middle;
+    }
+    return Math.ceil(high / 10) * 10;
+  }
+
+  // 매달 monthlySaving만큼 저축하면서 지금처럼 생활하려면 필요한 소득.
+  // 지금 지출 = 세후 월 소득 − 월 저축액 (은퇴 전까지 그대로라고 봄). 세후 월 소득을 입력하지 않았으면 지금도 이 계획의 월평균 생활비만큼 쓴다고 본다.
+  // 반환: { income: 필요한 세후 월 소득, spending: 지금 지출, basis: 'income'(입력한 소득 기준) | 'budget'(생활비 기준), salary: 필요한 세전 연봉 또는 null }
+  function neededIncome(plan, monthlySaving) {
+    const entered = toNumber(plan.finance.monthlyIncome);
+    const basis = entered > 0 ? 'income' : 'budget';
+    const spending = basis === 'income' ? entered - Number(plan.finance.monthlySaving) : monthlyCost(plan.budget);
+    const income = spending + Number(monthlySaving);
+    return { income, spending, basis, salary: salaryForNetIncome(income) };
+  }
+
   // 내 정보 입력에서만 쓰는 추가 검사: 지금 저축이 세후 월 소득보다 클 수 없다.
   // (결과 화면의 '저축을 늘리면' 계산은 소득보다 큰 저축도 다루므로 validateFinance에는 넣지 않는다)
   function checkIncome(finance) {
@@ -457,12 +539,15 @@ window.FireCalc = (function () {
     validateCustomActivity,
     validateFinance,
     bigExpenseAgeRange,
+    loanMonthly,
     validateBigExpense,
     simulate,
     findEarliestRetireAge,
     findRequiredSaving,
     findAffordableEssential,
     estimateNetMonthlyIncome,
+    salaryForNetIncome,
+    neededIncome,
     savingRate,
     incomeForSaving,
     checkIncome,

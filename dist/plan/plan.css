@@ -125,6 +125,139 @@
   font-weight: 700;
 }
 
+/* 큰 지출 (선택, 11/30 이도훈): 국민연금 묶음과 같은 모양 + 줄마다 연한 칸 */
+.expense-fields {
+  min-width: 0;
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.expense-fields legend {
+  padding: 0 8px 0 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#finance-form .expense-fields > .hint {
+  margin: 0 0 14px;
+}
+
+.expense-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.expense-preset {
+  gap: 8px;
+  white-space: normal;
+}
+
+.expense-preset-cost {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.expense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.expense-list:empty {
+  display: none;
+}
+
+.expense-item {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.expense-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.expense-icon {
+  font-size: 20px;
+  line-height: 44px;
+}
+
+.expense-head .expense-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.expense-remove {
+  flex-shrink: 0;
+}
+
+.expense-grid,
+.expense-loan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin-top: 10px;
+}
+
+.expense-loan {
+  grid-template-columns: 1.4fr 1fr 1fr;
+}
+
+#finance-form .expense-field label {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.expense-field .input {
+  min-height: 44px;
+}
+
+#finance-form .expense-loan-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.expense-loan-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+.expense-calc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: #4d6b34; /* 연한 칸 배경에서도 글자 대비 4.5:1 이상 */
+}
+
+.expense-calc:empty {
+  display: none;
+}
+
+.expense-status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+
 /* 이전·다음 버튼 */
 #finance-form .page-actions {
   display: flex;
@@ -154,5 +287,17 @@
   #finance-form .page-actions .button {
     text-align: center;
     white-space: normal;
+  }
+
+  .expense-item {
+    padding: 12px;
+  }
+
+  .expense-loan {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .expense-loan .expense-loanAmount {
+    grid-column: 1 / -1;
   }
 }
